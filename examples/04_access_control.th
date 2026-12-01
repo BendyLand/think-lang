@@ -1,0 +1,60 @@
+# Example 4: Security Clearance & Access Control Policy
+# Demonstrates multi-axis symbolic reasoning: ordered clearance levels,
+# department tags, conflict-of-interest rules, and universal quantifiers.
+
+subject
+resource
+department
+
+# Clearance levels from lowest to highest
+[ public, internal, confidential, top-secret ]
+
+# Departments
+{ eng, finance, legal } <- department
+
+# Users (labeled with both clearance and department)
+intern_sam <- { subject, public, eng }
+eng_maya   <- { subject, confidential, eng }
+cfo_pat    <- { subject, confidential, finance }
+counsel_jo <- { subject, top-secret, legal }
+
+users = { intern_sam, eng_maya, cfo_pat, counsel_jo }
+
+# Documents (labeled with classification and owning department)
+readme_doc  <- { resource, public, eng }
+roadmap_doc <- { resource, confidential, eng }
+audit_doc   <- { resource, confidential, finance }
+merger_doc  <- { resource, top-secret, legal }
+
+docs = { readme_doc, roadmap_doc, audit_doc, merger_doc }
+
+# Invariant: subjects and resources cannot be the same thing
+subject = not resource
+
+# Helper relation: shares a department
+same_dept: U -> D =
+    any Dept in department: (U in Dept and D in Dept)
+
+# Access policy:
+# - Anyone can read `public` resources.
+# - `legal` with `top-secret` clearance can review any resource for compliance.
+# - Otherwise, user clearance must be >= document classification AND in the same department.
+can_read: U -> D =
+    (U in subject and D in resource)
+    and (
+        D == public
+        or (U in legal and U >= top-secret)
+        or (U >= D and same_dept(U, D))
+    )
+
+find User in users, Doc in docs where can_read: User -> Doc
+
+# Verify policy properties
+explain can_read: eng_maya -> audit_doc
+explain can_read: counsel_jo -> audit_doc
+
+# Does `readme_doc` allow every user to read it?
+? all U in users: can_read(U, readme_doc)
+
+# Can an intern read any confidential or higher document?
+? any D in docs: (D >= confidential and can_read(intern_sam, D))

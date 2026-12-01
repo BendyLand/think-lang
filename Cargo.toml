@@ -1,0 +1,11 @@
+[package]
+name = "think"
+version = "0.1.0"
+edition = "2021"
+description = "Think — A minimalist symbolic logic programming language"
+
+[[bin]]
+name = "think"
+path = "src/main.rs"
+
+[dependencies]

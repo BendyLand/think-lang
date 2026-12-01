@@ -1,0 +1,37 @@
+# Example 1: Family & Ancestry
+# Builds directly on the `person / parent / child` example from the README,
+# adding composite facts, recursive ancestry rules, and queries.
+
+person
+parent <- person
+child  <- person
+
+# A child is formed from two distinct parents
+child = parent + distinct parent
+
+# Concrete parents
+{ alice, bob, carol, dave } <- parent
+
+# Enumerate every valid pair of parents that could form a `child`
+possible child
+
+# Create composite individuals from their two parents.
+# Because `alice` and `bob` are distinct `parent`s, Think automatically
+# infers that `emma` and `frank` satisfy `child` (and transitively `person`)!
+emma  <- alice + bob
+frank <- alice + bob
+grace <- carol + dave
+
+? emma == child
+? emma == person
+explain emma == person
+
+# Ground relational facts & recursive rules (evaluated via fixpoint — no infinite loops!)
+parent_of: { alice, bob } -> { emma, frank }
+parent_of: emma -> henry
+
+ancestor: A -> B = (parent_of: A -> B) or ((parent_of: A -> Z) and (ancestor: Z -> B))
+sibling:  A -> B = A != B and (parent_of: P -> A) and (parent_of: P -> B)
+
+find Ancestor where ancestor: Ancestor -> henry
+find A, B where sibling: A -> B

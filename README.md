@@ -1,6 +1,4 @@
-# *Think* Language Development
-
-*This project is in its early stages of development as of 5/22/24. It is currently non-functional and will not be for quite some time.*
+# *Think* Language
 
 ## Background/Idea
 
@@ -12,7 +10,7 @@ So what's the remaining solution? To create my own, of course!
 
 ## About
 
-*Think* is a general-purpose logic programming language with a focus on simplicity, built by someone who is (still) not a very experienced programmer, but who has always had a certain affinity for understanding and expressing logical concepts in the real world. Unlike my other language development project, *[Prog](https://github.com/BendyLand/prog-lang)*, this is **not** a project made for the purpose of learning. Instead, I am viewing it as more of a chance for me to implement a tool that I don't see available in the current software landscape (which will happen to help me learn as I work on it... big difference).
+*Think* is a general-purpose logic programming language with a focus on simplicity, built by someone who has always had a certain affinity for understanding and expressing logical concepts in the real world. Unlike my other language development project, *[Prog](https://github.com/BendyLand/prog-lang)*, this is **not** a project made for the purpose of learning. Instead, I am viewing it as more of a chance for me to implement a tool that I don't see available in the current software landscape (which will happen to help me learn as I work on it... big difference).
 
 ## Name
 
@@ -22,95 +20,128 @@ I am calling this project *Think*. In my eyes, a general-purpose logic programmi
 
 My goal is for this language to have a minimalist syntax which resembles a blend of high-level languages, like Python and Ruby, with a set of declarative terms which more closely resemble something like a SQL or LINQ query.
 
-My other goal is for the language to be executable in the same way as an interpreted, general-purpose programming language. One of my biggest frustrations with Prolog is the need to either interact with your rules through REPL queries or by writing a main entry point and loading it into the shell. I was always looking for a nice, simple, script-looking file that I could run like an executable, so that is the design that I will be aiming for.
-
-<!-- TODO: Add examples here to illustrate points."Providing a small code snippet or a before/after comparison with existing languages might help illustrate your points better." - Prof. GPT -->
+My other goal is for the language to be executable in the same way as an interpreted, general-purpose programming language. One of my biggest frustrations with Prolog is the need to either interact with your rules through REPL queries or by writing a main entry point and loading it into the shell. I was always looking for a nice, simple, script-looking file that I could run like an executable, so that is the design that *Think* uses.
 
 ## Types
 
 As a logic language, the primary mechanism by which evaluation occurs is symbolic reasoning. This means that there are **no primitive data types in this language**.
 
-Instead, the basic (and only) type that will comprise the data itself will be made up of plain text. This "type" has gone by many names in various settings: atoms, tokens, literals, etc. 
-*(There are a variety of code examples/explanations at the bottom of this README)*
+Instead, the basic (and only) type that comprises the data itself is made up of plain symbolic text (`person`, `upper-manager`, `"Senior VP"`, etc.)—called the **"data"** type.
 
-*I* will be calling it the "data" type (*you* can call it whatever you like). While this is a mildly confusing design choice, there is a reason for it:
+In addition to the `data` type, `Think` includes collection types (ordered `[ ... ]` groups, unordered `{ ... }` sets, and `+` compositions) and declarative query keywords (`?`, `find ... in ... where ...`, `explain`, `assert`, `possible`) that allow logical expressions to be evaluated directly inside executable `.th` scripts.
 
-I find that too many technologies introduce (what I think is) unnecessary vernacular to their ecosystem. However, over time I've found that the justification for these design choices are frequently sound as well, *just not to the beginner programmer*. This resulted in a surprising amount of cognitive dissonance for me.
-- The highly logical and technical side of me appreciates the attention to detail and correctness.
-- However, the highly curious part of me, who loves trying various technologies (old, new, popular, niche, etc.) hates how much higher that places the barrier to entry for said technologies.
+---
 
-By eliminating **all** primitive types, the language will be able to condense all of the developer's input into a single type that represents the raw *data* to be examined at execution time. Left on its own, this is not very useful.
+## Language Guide
 
-In addition to the "data" type, `Think` includes a variety of collection types. It is the combination of these collections, as well as the operations provided by the keywords, which allow logical expressions to be evaluated.
-
-<!-- TODO: "Consider providing more examples of how this single "data" type would be used in practice. This will help readers visualize its application better." - Prof. GPT -->
-
-<!-- TODO 2: "Consider including a simple example to demonstrate how a piece of logical reasoning would be expressed in Think using the "data" type." - Prof. GPT -->
-
-## Keywords
-
-While `Think` may not have a variety of data types, it will include several reserved keywords and symbols, which provide a significant amount of the functionality of the language. They will typically be used as a way to provide context to the data. For example:
-```
-person                            # Create data
-parent <- person                  # Create a fact for `parent`
-child <- person                   # Create a fact for `child`
-child = parent + distinct parent  # Create a rule for `child`
-```
- - In the code above, we create some data `person` on line 1. This is basically just a constant that represents arbitrary data.
- - On the next line, we assign that data to a variable called `parent`. If you are familiar with logic programming, this is the equivalent of a "fact".
- - We assign the same data to a variable called `child` on line 3. **This does not change anything we have previously done**.
-     - You can think of lines 2 and 3 similarly to inheritance. However, unlike in OOP, this doesn't create any objects. It would be more accurate to say that this assigns the label "person" onto the variable "parent" and onto the variable "child".
- - Finally, we define that `child` is made up of `parent + parent`, using the keyword `distinct` to ensure that both parents are not the same person. If you are familiar with logic programming, this is the equivalent of a "rule".
-
-### More Code Examples
+### 1. Data, Facts (`<-`), and Composition (`+`, `distinct`)
 
 ```
-# Create data
+person                            # Create raw symbolic data
+parent <- person                  # Assign `person` data to `parent`
+child  <- person                  # Assign `person` data to `child`
+child = parent + distinct parent  # Rule: a `child` is composed of two distinct parents
+
+{ alice, bob } <- parent          # Assign `parent` to an unordered group
+emma <- alice + bob               # Compose `emma` from `alice` and `bob`
+
+? emma == child                   # => true (inferred automatically!)
+? emma == person                  # => true (inherited transitively via `child <- person`)
+possible child                    # Lists valid combinations (`alice + bob`)
+```
+
+### 2. Collections & Implicit Ordering (`[ ... ]`, `{ ... }`)
+
+Placing items in square brackets `[ ... ]` defines an implicit ascending order (`<`, `>`, `<=`, `>=`) that specialized variables inherit automatically:
+
+```
 employer
 employee
 
-# Assign data to variables
 [ associate     <- employee,
   manager       <- employee,
-  upper-manager <- employee,  
-  company       <- employer ] # including square braces here creates an implicit ordering (e.g. manager > associate)
+  upper-manager <- employee,
+  company       <- employer ]     # associate < manager < upper-manager < company
 
-# Create rules for the data in variables
-associate     = not employer 
-manager       = not employer 
-upper-manager = not employer # all employee variables cannot be an employer
-company       = not employee # the company cannot be an employee
-
-# More complex rules
-manages: A -> B = (A == upper-manager) or (A == manager and B == associate)
-    # (A manages B)  
-
-pays: A -> B = A == company and B == employee # Check against variables or data
-  # (A pays B)
-
-can_promote: A -> B = A > B and B != upper-manager
-    # (A can promote B)
+# Shorthand ordered & unordered forms are also supported:
+#   [ bronze, silver, gold ] <- tier
+#   { alice, bob } <- associate
+#   staff = { alice, bob, carol }
 ```
- - In this example we have two pieces of data: `employee` and `employer`. 
- - We store this data in multiple variables.
-    - Because we know that these variables will be compared later, we can place them in between square braces to implicitly give them an ordering.
- - We create simple rules for our variables, ensuring they cannot be used in place of each other. 
- - We then create more complex rules using what I call "action parameters" (essentially just a generic way to represent the action).
-    - The action parameters use arrows to specify which variable(s) act(s) on which other(s). For example: `manages: A -> B` can also be read as `A manages B`, followed by the definition which makes it true.
-    - In the second example, note that we compare `A` to `company` (a variable) and `B` to `employee` (data; aka **not** a variable). The comparison will always check inside the variable for matching data. 
-        - It is recommended to compare at a common depth of data (i.e. `employer` to `employee` OR `company` to each of the individual `employee` variables) for organization, but comparing one to the other will not cause problems. After all, variables are just for storage and easy naming; if it's easier for you to compare them to raw data, go for it. 
-    - The third rule takes advantage of our implicit ordering that was created when we assigned the data to our variables. Without the square braces at the definitions, `A > B` would look more like:
-    ```
-    A == company and B != company
-    or
-    A == upper-manager and (B == manager or B == associate)
-    or
-    A == manager and B == associate
-    ```
-    - and that's before we even check if `B` is an `upper-manager`... 
-        - For obvious reasons, the implicit ordering is recommended, unless you have a complex case which demands more precise handling of the data. For those cases, you may not be using the correct language... I suggest using robust tools for robust problems. This is not a robust tool; it is a simple tool, meant for simple problems.
 
+### 3. Rules, Constraints (`=`), and Action Parameters (`: A -> B`)
 
+- **Constraints** on existing data/variables enforce logical invariants (contradictions are caught automatically):
+  ```
+  employee = not employer
+  company  = not employee
+  ```
+- **Derived concepts** on new names classify matching entities:
+  ```
+  leadership = manager or upper-manager
+  ```
+- **Action facts & rules** relate one or more entities using `->` (and support recursion with cycle-safe fixpoint evaluation—even left-recursive rules never infinite-loop):
+  ```
+  manages: A -> B = (A == upper-manager and B == employee and B < A) or (A == manager and B == associate)
+  pays: A -> B = A == company and B == employee
+  can_promote: A -> B = A > B and B != upper-manager
 
+  # Ground relational facts & recursive rules
+  parent_of: alice -> emma
+  parent_of: emma -> henry
+  ancestor: A -> B = parent_of(A, B) or (parent_of(A, Z) and ancestor(Z, B))
+  ```
 
+### 4. Queries, Proof Explanations & Assertions
 
+Write queries directly inside any `.th` file and run it like a Python or Ruby script:
+
+```
+# Yes/no truth checks (or include an uppercase variable like `Who` to solve for bindings!)
+? pays: company -> associate
+? can_promote: manager -> Who
+
+# SQL / LINQ-style declarative search (with early-pruning constraint solving)
+find Boss, Report in staff where manages: Boss -> Report
+
+# Capture query results into a set variable for downstream reasoning
+promotable = find X in staff where can_promote: manager -> X
+
+# Step-by-step proof tree showing *why* an expression is true or false
+explain can_promote: manager -> associate
+
+# Self-checking script assertions (exits non-zero with a proof trace on failure)
+assert all X in promotable: X == associate
+```
+
+Supported logical operators and predicates inside expressions:
+- Connectives: `and`, `or`, `not`, `xor`, `=>` (logical implication)
+- Comparisons: `==` (or `is`), `!=` (or `is not`), `in`, `not in`, `<`, `>`, `<=`, `>=`
+- Uniqueness: `distinct(A, B, C)`
+- Quantifiers: `all X in group: <expr>`, `any X in group: <expr>`
+
+---
+
+## Building & Running
+
+*Think* is implemented in pure, zero-dependency Rust.
+
+```bash
+# Build optimized binary
+cargo build --release
+
+# Run the original README test script (automatically summarizes inferred relations!)
+./target/release/think think-files/test.th
+
+# Run example scripts
+./target/release/think examples/01_family_tree.th
+./target/release/think examples/02_company_hierarchy.th
+./target/release/think examples/03_logic_puzzle.th
+./target/release/think examples/04_access_control.th
+
+# Launch the interactive REPL (optionally preloading a script)
+./target/release/think -i think-files/test.th
+
+# Run test suite
+cargo test
+```

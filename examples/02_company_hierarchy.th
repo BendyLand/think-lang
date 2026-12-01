@@ -1,0 +1,55 @@
+# Example 2: Company Hierarchy & Permissions
+# Expands the README workplace example with concrete staff members,
+# derived concepts, LINQ/SQL-style `find` queries, `explain`, and assertions.
+
+employer
+employee
+
+# Implicit ordering: associate < manager < upper-manager < company
+[ associate     <- employee,
+  manager       <- employee,
+  upper-manager <- employee,
+  company       <- employer ]
+
+# Mutual exclusion constraints on data & variables
+employee = not employer
+company  = not employee
+
+# Derived concept (any entity matching manager or upper-manager)
+leadership = manager or upper-manager
+
+# Concrete people and organization
+{ alice, bob } <- associate
+carol          <- manager
+dana           <- upper-manager
+acme           <- company
+
+staff = { alice, bob, carol, dana, acme }
+
+# Action rules
+manages: A -> B =
+    (A == upper-manager and B == employee and B < A)
+    or (A == manager and B == associate)
+
+pays: A -> B = A == company and B == employee
+
+can_promote: A -> B = A > B and B != upper-manager
+
+# Queries & Reasoning
+? pays: acme -> alice
+? can_promote: acme -> dana
+
+explain pays: acme -> alice
+explain can_promote: carol -> alice
+explain can_promote: acme -> dana
+
+find Boss, Report in staff where manages: Boss -> Report
+
+# Bind query results into a new set and query against it
+carol_can_promote = find Who in staff where can_promote: carol -> Who
+? alice in carol_can_promote
+? dana not in carol_can_promote
+
+# Self-checking assertions
+assert all X in carol_can_promote: X == associate
+assert dana == leadership and alice != leadership

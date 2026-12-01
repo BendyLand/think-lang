@@ -1,0 +1,35 @@
+# Example 3: Declarative Logic Grid Puzzle
+#
+# Puzzle:
+# Four engineers — Ada, Ben, Cleo, and Dev — each specialize in a distinct
+# language (rust, python, ruby, prolog), ordered by when their team adopted it:
+#
+#   [ prolog, ruby, python, rust ]   (oldest -> newest adoption)
+#
+# Clues:
+# 1. Everyone uses a distinct language.
+# 2. Ada uses a more recently adopted language than Cleo.
+# 3. Dev uses either ruby or prolog.
+# 4. Ben uses a more recently adopted language than Dev, and Ben does not use rust.
+# 5. Cleo does not use ruby, and if Dev uses prolog then Cleo uses ruby.
+
+language
+
+# Ordered from earliest adopted to most recently adopted
+[ prolog, ruby, python, rust ] <- language
+
+# Clues expressed directly as a declarative `find` query:
+#   1. Everyone uses a distinct language.
+#   2. Ada's language was adopted more recently than Cleo's (Ada > Cleo).
+#   3. Dev uses either ruby or prolog.
+#   4. Ben's language was adopted more recently than Dev's, and Ben does not use rust.
+#   5. Cleo does not use ruby, and if Dev uses prolog then Cleo uses python.
+
+find Ada, Ben, Cleo, Dev in language where
+    distinct(Ada, Ben, Cleo, Dev)
+    and Ada > Cleo
+    and (Dev == ruby or Dev == prolog)
+    and Ben > Dev
+    and Ben != rust
+    and Cleo != ruby
+    and (Dev == prolog => Cleo == ruby)

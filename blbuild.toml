@@ -1,4 +1,0 @@
-compiler = "scalac"
-path = "think"
-files = ["Main.scala", "Lexer.scala", "Parser.scala", "Tokens.scala"]
-extras = ["-d build"]
