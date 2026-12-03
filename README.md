@@ -36,7 +36,7 @@ In addition to the `data` type, `Think` includes collection types (ordered `[ ..
 
 ### 1. Data, Facts (`<-`), and Composition (`+`, `distinct`)
 
-```
+```think
 person                            # Create raw symbolic data
 parent <- person                  # Assign `person` data to `parent`
 child  <- person                  # Assign `person` data to `child`
@@ -54,7 +54,7 @@ possible child                    # Lists valid combinations (`alice + bob`)
 
 Placing items in square brackets `[ ... ]` defines an implicit ascending order (`<`, `>`, `<=`, `>=`) that specialized variables inherit automatically:
 
-```
+```think
 employer
 employee
 
@@ -72,16 +72,16 @@ employee
 ### 3. Rules, Constraints (`=`), and Action Parameters (`: A -> B`)
 
 - **Constraints** on existing data/variables enforce logical invariants (contradictions are caught automatically):
-  ```
+  ```think
   employee = not employer
   company  = not employee
   ```
 - **Derived concepts** on new names classify matching entities:
-  ```
+  ```think
   leadership = manager or upper-manager
   ```
 - **Action facts & rules** relate one or more entities using `->` (and support recursion with cycle-safe fixpoint evaluation—even left-recursive rules never infinite-loop):
-  ```
+  ```think
   manages: A -> B = (A == upper-manager and B == employee and B < A) or (A == manager and B == associate)
   pays: A -> B = A == company and B == employee
   can_promote: A -> B = A > B and B != upper-manager
@@ -96,7 +96,7 @@ employee
 
 Write queries directly inside any `.th` file and run it like a Python or Ruby script:
 
-```
+```think
 # Yes/no truth checks (or include an uppercase variable like `Who` to solve for bindings!)
 ? pays: company -> associate
 ? can_promote: manager -> Who
@@ -145,3 +145,12 @@ cargo build --release
 # Run test suite
 cargo test
 ```
+
+## Editor Support (Helix / Tree-sitter)
+
+A Tree-sitter grammar and Helix query suite (`highlights`, `indents`, `textobjects`, `tags`, `rainbows`) live in `editor/tree-sitter-think/`. To install or update Helix support:
+
+```bash
+./editor/install-helix.sh
+```
+

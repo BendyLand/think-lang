@@ -1,0 +1,139 @@
+; Base identifier fallback
+(identifier) @variable
+
+; Comments & Strings
+(shebang) @keyword.directive
+(comment) @comment.line
+(string) @string
+
+; Punctuation & Brackets
+[
+  ":"
+  ","
+  ";"
+] @punctuation.delimiter
+
+[
+  "["
+  "]"
+  "{"
+  "}"
+  "("
+  ")"
+] @punctuation.bracket
+
+; Operators & Arrows
+[
+  "<-"
+  "->"
+  "=>"
+  "=="
+  "!="
+  "<="
+  ">="
+  "<"
+  ">"
+  "="
+  "+"
+] @operator
+
+; Logical Connectives & Quantifiers
+[
+  "and"
+  "or"
+  "not"
+  "xor"
+  "in"
+  "is"
+  "from"
+] @keyword.operator
+
+[
+  "all"
+  "any"
+] @keyword.control.repeat
+
+"distinct" @keyword.modifier
+(distinct_expr "distinct" @function.builtin)
+
+; Query & Script Directives
+[
+  "find"
+  "select"
+  "where"
+  "check"
+  "explain"
+  "assert"
+  "possible"
+  "?"
+] @keyword.control
+
+; Uppercase-initial symbols (`A`, `B`, `Who`, `_`) are logic variables
+((identifier) @variable.parameter
+  (#match? @variable.parameter "^[A-Z_]"))
+
+; Raw data declarations (`employer`, `employee`)
+(data_decl
+  name: (identifier) @type.definition)
+
+; Labels/domains on RHS of `<-`, `in`, `from`, and `+` compositions
+(fact_stmt
+  target: (identifier) @variable
+  value: (identifier) @type)
+
+(group_item
+  target: (identifier) @variable
+  value: (identifier) @type)
+
+(ordered_group
+  value: (identifier) @type)
+
+(set_group
+  value: (identifier) @type)
+
+(compose_part
+  label: (identifier) @type)
+
+(var_spec
+  domain: (identifier) @type)
+
+(quantifier_expr
+  domain: (identifier) @type)
+
+(possible_stmt
+  target: (identifier) @type)
+
+; Sets, composition rules, and concept/constraint definitions (`=`)
+(named_set
+  name: (identifier) @constant)
+
+(query_assign
+  name: (identifier) @constant)
+
+(compose_rule
+  name: (identifier) @type.definition)
+
+(concept_rule
+  name: (identifier) @type.definition)
+
+; Bound parameters in queries, quantifiers, and action rules
+(var_spec
+  var: (identifier) @variable.parameter)
+
+(quantifier_expr
+  var: (identifier) @variable.parameter)
+
+(action_rule
+  params: (arrow_chain
+    (arrow_slot
+      (identifier) @variable.parameter)))
+
+; Action definitions, facts, and calls (`manages: A -> B`, `same_dept(U, D)`)
+(action_rule
+  action: (identifier) @function)
+
+(action_fact
+  action: (identifier) @function)
+
+(action_call
+  action: (identifier) @function)

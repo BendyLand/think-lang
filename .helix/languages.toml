@@ -1,0 +1,14 @@
+[[language]]
+name = "think"
+scope = "source.think"
+injection-regex = "^(think|th)$"
+file-types = ["th"]
+shebangs = ["think"]
+comment-token = "#"
+roots = ["Cargo.toml"]
+indent = { tab-width = 2, unit = "  " }
+grammar = "think"
+
+[[grammar]]
+name = "think"
+source = { path = "/home/blandlogic/code/think/editor/tree-sitter-think" }
