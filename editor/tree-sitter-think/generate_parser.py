@@ -31,6 +31,9 @@ TERMINALS = [
     ("anon_sym_from", "from", True, False),
     ("anon_sym_all", "all", True, False),
     ("anon_sym_any", "any", True, False),
+    ("anon_sym_no", "no", True, False),
+    ("anon_sym_none", "none", True, False),
+    ("anon_sym_one", "one", True, False),
     ("anon_sym_find", "find", True, False),
     ("anon_sym_select", "select", True, False),
     ("anon_sym_where", "where", True, False),
@@ -38,6 +41,13 @@ TERMINALS = [
     ("anon_sym_explain", "explain", True, False),
     ("anon_sym_assert", "assert", True, False),
     ("anon_sym_possible", "possible", True, False),
+    ("anon_sym_use", "use", True, False),
+    ("anon_sym_given", "given", True, False),
+    ("anon_sym_without", "without", True, False),
+    ("anon_sym_contradicts", "contradicts", True, False),
+    ("anon_sym_solve", "solve", True, False),
+    ("anon_sym_symmetric", "symmetric", True, False),
+    ("anon_sym_transitive", "transitive", True, False),
     # Operators & punctuation
     ("anon_sym_LT_DASH", "<-", True, False),
     ("anon_sym_DASH_GT", "->", True, False),
@@ -50,6 +60,9 @@ TERMINALS = [
     ("anon_sym_GT", ">", True, False),
     ("anon_sym_EQ", "=", True, False),
     ("anon_sym_PLUS", "+", True, False),
+    ("anon_sym_PIPE", "|", True, False),
+    ("anon_sym_AMP", "&", True, False),
+    ("anon_sym_BSLASH", "\\", True, False),
     ("anon_sym_COLON", ":", True, False),
     ("anon_sym_QMARK", "?", True, False),
     ("anon_sym_COMMA", ",", True, False),
@@ -73,6 +86,9 @@ KEYWORDS = {
     "from": "anon_sym_from",
     "all": "anon_sym_all",
     "any": "anon_sym_any",
+    "no": "anon_sym_no",
+    "none": "anon_sym_none",
+    "one": "anon_sym_one",
     "find": "anon_sym_find",
     "select": "anon_sym_select",
     "where": "anon_sym_where",
@@ -80,6 +96,13 @@ KEYWORDS = {
     "explain": "anon_sym_explain",
     "assert": "anon_sym_assert",
     "possible": "anon_sym_possible",
+    "use": "anon_sym_use",
+    "given": "anon_sym_given",
+    "without": "anon_sym_without",
+    "contradicts": "anon_sym_contradicts",
+    "solve": "anon_sym_solve",
+    "symmetric": "anon_sym_symmetric",
+    "transitive": "anon_sym_transitive",
 }
 
 NONTERMINALS = [
@@ -88,6 +111,11 @@ NONTERMINALS = [
     ("sym__stmt", "_stmt", False, False),
     ("sym__core_stmt", "_core_stmt", False, False),
     ("sym__atom", "_atom", False, False),
+    ("sym_use_stmt", "use_stmt", True, True),
+    ("sym_trait_stmt", "trait_stmt", True, True),
+    ("sym_without_stmt", "without_stmt", True, True),
+    ("sym_given_stmt", "given_stmt", True, True),
+    ("sym_solve_stmt", "solve_stmt", True, True),
     ("sym_data_decl", "data_decl", True, True),
     ("sym_fact_stmt", "fact_stmt", True, True),
     ("sym__fact_rhs", "_fact_rhs", False, False),
@@ -100,6 +128,11 @@ NONTERMINALS = [
     ("sym_ordered_group", "ordered_group", True, True),
     ("sym_set_group", "set_group", True, True),
     ("sym_named_set", "named_set", True, True),
+    ("sym__set_union", "_set_union", False, False),
+    ("sym__set_inter", "_set_inter", False, False),
+    ("sym__set_atom", "_set_atom", False, False),
+    ("sym_set_union_expr", "set_union_expr", True, True),
+    ("sym_set_inter_expr", "set_inter_expr", True, True),
     ("sym_query_assign", "query_assign", True, True),
     ("sym_compose_part", "compose_part", True, True),
     ("sym__compose_tail", "_compose_tail", False, False),
@@ -129,6 +162,7 @@ NONTERMINALS = [
     ("sym_unary_expr", "unary_expr", True, True),
     ("sym__primary_expr", "_primary_expr", False, False),
     ("sym_paren_expr", "paren_expr", True, True),
+    ("sym_contradicts_expr", "contradicts_expr", True, True),
     ("sym_distinct_expr", "distinct_expr", True, True),
     ("sym__comma_atoms", "_comma_atoms", False, False),
     ("sym_subject_order_expr", "subject_order_expr", True, True),
@@ -143,7 +177,7 @@ C_NAME = {idx: c_name for idx, (c_name, _, _, _) in enumerate(ALL_SYMBOLS)}
 TOKEN_COUNT = len(TERMINALS)
 SYMBOL_COUNT = len(ALL_SYMBOLS)
 
-FIELDS = sorted(["action", "args", "domain", "label", "left", "name", "params", "right", "target", "value", "var"])
+FIELDS = sorted(["action", "args", "codomain", "domain", "label", "left", "name", "params", "path", "right", "target", "value", "var"])
 FIELD_ID = {name: idx + 1 for idx, name in enumerate(FIELDS)}
 
 # ---------------------------------------------------------------------------
@@ -160,6 +194,11 @@ RAW_RULES = [
     ("_stmt", ["_core_stmt"]),
     ("_stmt", ["_core_stmt", ";"]),
 
+    ("_core_stmt", ["use_stmt"]),
+    ("_core_stmt", ["trait_stmt"]),
+    ("_core_stmt", ["without_stmt"]),
+    ("_core_stmt", ["given_stmt"]),
+    ("_core_stmt", ["solve_stmt"]),
     ("_core_stmt", ["data_decl"]),
     ("_core_stmt", ["fact_stmt"]),
     ("_core_stmt", ["ordered_group"]),
@@ -178,6 +217,22 @@ RAW_RULES = [
 
     ("_atom", ["identifier"]),
     ("_atom", ["string"]),
+
+    # Imports, Traits, Retractions, Given & Solve
+    ("use_stmt", ["use", ("path", "_atom")]),
+    ("trait_stmt", ["symmetric", "_comma_atoms"]),
+    ("trait_stmt", ["symmetric", "label_set"]),
+    ("trait_stmt", ["transitive", "_comma_atoms"]),
+    ("trait_stmt", ["transitive", "label_set"]),
+    ("without_stmt", ["without", ("target", "_atom"), "<-", ("value", "_fact_rhs")]),
+    ("without_stmt", ["without", ("action", "_atom"), ":", ("args", "arrow_chain")]),
+    ("given_stmt", ["given", "{", "_stmt_list", "}"]),
+    ("given_stmt", ["given", "fact_stmt", "{", "_stmt_list", "}"]),
+    ("given_stmt", ["given", "without_stmt", "{", "_stmt_list", "}"]),
+    ("solve_stmt", ["solve", ("action", "_atom"), ":", ("domain", "_atom"), "->", ("codomain", "_atom")]),
+    ("solve_stmt", ["solve", ("action", "_atom"), ":", ("domain", "_atom"), "->", ("codomain", "_atom"), "where", "_expr"]),
+    ("solve_stmt", ["solve", ("action", "_atom"), ":", ("domain", "_atom"), "->", "distinct", ("codomain", "_atom")]),
+    ("solve_stmt", ["solve", ("action", "_atom"), ":", ("domain", "_atom"), "->", "distinct", ("codomain", "_atom"), "where", "_expr"]),
 
     # Data & Facts
     ("data_decl", [("name", "_atom")]),
@@ -217,6 +272,19 @@ RAW_RULES = [
 
     # Assignments (`=`)
     ("named_set", [("name", "_atom"), "=", "label_set"]),
+    ("named_set", [("name", "_atom"), "=", "set_union_expr"]),
+    ("named_set", [("name", "_atom"), "=", "set_inter_expr"]),
+    ("_set_atom", ["label_set"]),
+    ("_set_atom", ["_atom"]),
+    ("_set_atom", ["(", "set_union_expr", ")"]),
+    ("_set_atom", ["(", "set_inter_expr", ")"]),
+    ("_set_inter", ["_set_atom"]),
+    ("_set_inter", ["set_inter_expr"]),
+    ("set_inter_expr", ["_set_inter", "&", "_set_atom"]),
+    ("_set_union", ["_set_inter"]),
+    ("_set_union", ["set_union_expr"]),
+    ("set_union_expr", ["_set_union", "|", "_set_inter"]),
+    ("set_union_expr", ["_set_union", "\\", "_set_inter"]),
     ("query_assign", [("name", "_atom"), "=", "find_query"]),
 
     ("compose_part", [("label", "_atom")]),
@@ -265,10 +333,19 @@ RAW_RULES = [
     ("quantifier_expr", ["any", ("var", "_atom"), ":", "_expr"]),
     ("quantifier_expr", ["any", ("var", "_atom"), "in", ("domain", "_atom"), ":", "_expr"]),
     ("quantifier_expr", ["any", ("var", "_atom"), "from", ("domain", "_atom"), ":", "_expr"]),
+    ("quantifier_expr", ["no", ("var", "_atom"), ":", "_expr"]),
+    ("quantifier_expr", ["no", ("var", "_atom"), "in", ("domain", "_atom"), ":", "_expr"]),
+    ("quantifier_expr", ["no", ("var", "_atom"), "from", ("domain", "_atom"), ":", "_expr"]),
+    ("quantifier_expr", ["none", ("var", "_atom"), ":", "_expr"]),
+    ("quantifier_expr", ["none", ("var", "_atom"), "in", ("domain", "_atom"), ":", "_expr"]),
+    ("quantifier_expr", ["none", ("var", "_atom"), "from", ("domain", "_atom"), ":", "_expr"]),
+    ("quantifier_expr", ["one", ("var", "_atom"), ":", "_expr"]),
+    ("quantifier_expr", ["one", ("var", "_atom"), "in", ("domain", "_atom"), ":", "_expr"]),
+    ("quantifier_expr", ["one", ("var", "_atom"), "from", ("domain", "_atom"), ":", "_expr"]),
 
     ("_implies_expr", ["_or_expr"]),
     ("_implies_expr", ["implies_expr"]),
-    ("implies_expr", ["_or_expr", "=>", "_implies_expr"]),
+    ("implies_expr", ["_or_expr", "=>", "_expr"]),
 
     ("_or_expr", ["_and_expr"]),
     ("_or_expr", ["or_expr"]),
@@ -284,6 +361,7 @@ RAW_RULES = [
     ("unary_expr", ["not", "_not_expr"]),
 
     ("_primary_expr", ["paren_expr"]),
+    ("_primary_expr", ["contradicts_expr"]),
     ("_primary_expr", ["distinct_expr"]),
     ("_primary_expr", ["subject_order_expr"]),
     ("_primary_expr", ["action_call"]),
@@ -291,6 +369,7 @@ RAW_RULES = [
     ("_primary_expr", ["_atom"]),
 
     ("paren_expr", ["(", "_expr", ")"]),
+    ("contradicts_expr", ["contradicts", "{", "_stmt_list", "}"]),
 
     ("_comma_atoms", ["_atom"]),
     ("_comma_atoms", ["_comma_atoms", ",", "_atom"]),
@@ -795,6 +874,21 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
     case '+':
       lexer->advance(lexer, false);
       lexer->result_symbol = anon_sym_PLUS;
+      lexer->mark_end(lexer);
+      return true;
+    case '|':
+      lexer->advance(lexer, false);
+      lexer->result_symbol = anon_sym_PIPE;
+      lexer->mark_end(lexer);
+      return true;
+    case '&':
+      lexer->advance(lexer, false);
+      lexer->result_symbol = anon_sym_AMP;
+      lexer->mark_end(lexer);
+      return true;
+    case '\\\\':
+      lexer->advance(lexer, false);
+      lexer->result_symbol = anon_sym_BSLASH;
       lexer->mark_end(lexer);
       return true;
     case ':':

@@ -28,15 +28,17 @@ As a logic language, the primary mechanism by which evaluation occurs is symboli
 
 Instead, the basic (and only) type that comprises the data itself is made up of plain symbolic text (`person`, `upper-manager`, `"Senior VP"`, etc.)—called the **"data"** type.
 
-In addition to the `data` type, `Think` includes collection types (ordered `[ ... ]` groups, unordered `{ ... }` sets, and `+` compositions) and declarative query keywords (`?`, `find ... in ... where ...`, `explain`, `assert`, `possible`) that allow logical expressions to be evaluated directly inside executable `.th` scripts.
+In addition to the `data` type, `Think` includes collection types (ordered `[ ... ]` groups, unordered `{ ... }` sets, set algebra `|` / `&` / `\`, and `+` compositions), hypothetical scenario blocks (`given`, `without`, `contradicts`), relational synthesis (`solve`), and declarative query keywords (`?`, `find ... in ... where ...`, `explain`, `assert`, `possible`) that allow logical expressions to be evaluated directly inside executable `.th` scripts.
 
 ---
 
 ## Language Guide
 
-### 1. Data, Facts (`<-`), and Composition (`+`, `distinct`)
+### 1. Data, Facts (`<-`), Imports (`use`), and Composition (`+`, `distinct`)
 
 ```think
+use "shared_domain.th"            # Import declarations, facts, and rules from another .th file
+
 person                            # Create raw symbolic data
 parent <- person                  # Assign `person` data to `parent`
 child  <- person                  # Assign `person` data to `child`
@@ -50,9 +52,9 @@ emma <- alice + bob               # Compose `emma` from `alice` and `bob`
 possible child                    # Lists valid combinations (`alice + bob`)
 ```
 
-### 2. Collections & Implicit Ordering (`[ ... ]`, `{ ... }`)
+### 2. Collections, Implicit Ordering (`[ ... ]`, `{ ... }`) & Set Algebra (`|`, `&`, `\`)
 
-Placing items in square brackets `[ ... ]` defines an implicit ascending order (`<`, `>`, `<=`, `>=`) that specialized variables inherit automatically:
+Placing items in square brackets `[ ... ]` defines an implicit ascending order (`<`, `>`, `<=`, `>=`) that specialized variables inherit automatically, while named sets can be combined using union (`|`), intersection (`&`), and difference (`\`):
 
 ```think
 employer
@@ -63,13 +65,14 @@ employee
   upper-manager <- employee,
   company       <- employer ]     # associate < manager < upper-manager < company
 
-# Shorthand ordered & unordered forms are also supported:
-#   [ bronze, silver, gold ] <- tier
-#   { alice, bob } <- associate
-#   staff = { alice, bob, carol }
+staff = { alice, bob, carol, dana, acme }
+leadership = manager or upper-manager
+
+individual_contributors = (staff & employee) \ leadership
+decision_makers         = (staff & leadership) | { acme }
 ```
 
-### 3. Rules, Constraints (`=`), and Action Parameters (`: A -> B`)
+### 3. Rules, Constraints (`=`), Action Relations (`->`) & Relational Traits
 
 - **Constraints** on existing data/variables enforce logical invariants (contradictions are caught automatically):
   ```think
@@ -80,19 +83,20 @@ employee
   ```think
   leadership = manager or upper-manager
   ```
-- **Action facts & rules** relate one or more entities using `->` (and support recursion with cycle-safe fixpoint evaluation—even left-recursive rules never infinite-loop):
+- **Action facts, recursive rules & algebraic traits (`symmetric`, `transitive`)** relate entities using `->` with cycle-safe fixpoint evaluation:
   ```think
   manages: A -> B = (A == upper-manager and B == employee and B < A) or (A == manager and B == associate)
   pays: A -> B = A == company and B == employee
   can_promote: A -> B = A > B and B != upper-manager
 
-  # Ground relational facts & recursive rules
-  parent_of: alice -> emma
-  parent_of: emma -> henry
-  ancestor: A -> B = parent_of(A, B) or (parent_of(A, Z) and ancestor(Z, B))
+  # Algebraic traits automatically close binary relations without recursive boilerplate
+  symmetric borders
+  transitive reachable
+  borders: france -> belgium
+  reachable: A -> B = borders(A, B)
   ```
 
-### 4. Queries, Proof Explanations & Assertions
+### 4. Queries, Quantifiers, Proof Explanations & Assertions
 
 Write queries directly inside any `.th` file and run it like a Python or Ruby script:
 
@@ -107,22 +111,57 @@ find Boss, Report in staff where manages: Boss -> Report
 # Capture query results into a set variable for downstream reasoning
 promotable = find X in staff where can_promote: manager -> X
 
-# Step-by-step proof tree showing *why* an expression is true or false
+# Step-by-step proof tree showing *why* an expression is true or false (with witnesses)
 explain can_promote: manager -> associate
 
 # Self-checking script assertions (exits non-zero with a proof trace on failure)
 assert all X in promotable: X == associate
+assert one Org in staff: Org == company
+assert no X in individual_contributors: manages(X, bob)
 ```
 
 Supported logical operators and predicates inside expressions:
 - Connectives: `and`, `or`, `not`, `xor`, `=>` (logical implication)
 - Comparisons: `==` (or `is`), `!=` (or `is not`), `in`, `not in`, `<`, `>`, `<=`, `>=`
 - Uniqueness: `distinct(A, B, C)`
-- Quantifiers: `all X in group: <expr>`, `any X in group: <expr>`
+- Quantifiers: `all X in group: <expr>`, `any X in group: <expr>`, `no X in group: <expr>` (or `none`), `one X in group: <expr>` (exact uniqueness)
+- Contradiction check: `contradicts { <statements> }`
+
+### 5. Hypothetical Scenarios (`given`, `without`, `contradicts`)
+
+Simulate counterfactual changes in an isolated fork of the Knowledge Base without mutating global state:
+
+```think
+given {
+    without alice <- associate
+    alice <- manager
+
+    ? alice == leadership
+    find Report in staff where manages: alice -> Report
+}
+
+# Check or search over hypothetical contradictions directly inside expressions
+? contradicts { alice <- employer }
+valid_employers = find X in staff where not contradicts { X <- employer }
+```
+
+### 6. Relational Constraint Synthesis (`solve`)
+
+Beyond solving fixed query variables with `find`, `solve` synthesizes an entire relation `action: domain -> [distinct] codomain` satisfying arbitrary quantified and global constraints (ideal for scheduling, map/graph coloring, and assignment problems):
+
+```think
+solve colored: country -> palette where
+    all A in country: all B in country:
+        borders(A, B) => no C in palette: (colored(A, C) and colored(B, C))
+
+# Use `distinct` on the target domain for 1-to-1 (injective) assignments
+solve on_call: shift -> distinct engineer where
+    any E in engineer: on_call(thu, E) and E >= senior
+```
 
 ---
 
-## Building & Running
+## Building, Running & Exporting
 
 *Think* is implemented in pure, zero-dependency Rust.
 
@@ -130,27 +169,31 @@ Supported logical operators and predicates inside expressions:
 # Build optimized binary
 cargo build --release
 
-# Run the original README test script (automatically summarizes inferred relations!)
+# Run scripts
 ./target/release/think think-files/test.th
-
-# Run example scripts
 ./target/release/think examples/01_family_tree.th
 ./target/release/think examples/02_company_hierarchy.th
 ./target/release/think examples/03_logic_puzzle.th
 ./target/release/think examples/04_access_control.th
+./target/release/think examples/05_what_if_scenarios.th
+./target/release/think examples/06_graph_coloring_and_scheduling.th
 
-# Launch the interactive REPL (optionally preloading a script)
+# Structured JSON output (for scripting interop) & ontology graph export
+./target/release/think --json examples/03_logic_puzzle.th
+./target/release/think --graph examples/02_company_hierarchy.th   # Mermaid flowchart
+./target/release/think --dot examples/02_company_hierarchy.th     # Graphviz DOT
+
+# Launch the interactive REPL (supports :kb, :json, :graph, :dot, :load, :reset)
 ./target/release/think -i think-files/test.th
 
 # Run test suite
 cargo test
 ```
 
-## Editor Support (Helix / Tree-sitter)
+## Editor Support (Helix / Tree-sitter + Built-in LSP)
 
-A Tree-sitter grammar and Helix query suite (`highlights`, `indents`, `textobjects`, `tags`, `rainbows`) live in `editor/tree-sitter-think/`. To install or update Helix support:
+*Think* includes both a Tree-sitter grammar (`editor/tree-sitter-think/`) and a built-in zero-dependency Language Server (`think --lsp`) providing live syntax & contradiction diagnostics, hover Knowledge Base inspection, go-to-definition, document symbols, and completions:
 
 ```bash
 ./editor/install-helix.sh
 ```
-

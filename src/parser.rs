@@ -85,7 +85,10 @@ impl Parser {
         }
     }
 
-    fn expect_stmt_end(&mut self) -> Result<(), Diagnostic> {
+    fn expect_stmt_end_or(&mut self, block_end: &TokenKind) -> Result<(), Diagnostic> {
+        if &self.peek().kind == block_end {
+            return Ok(());
+        }
         match self.peek().kind {
             TokenKind::Newline | TokenKind::Semi | TokenKind::Eof => {
                 self.skip_stmt_seps();
@@ -107,14 +110,72 @@ impl Parser {
         while self.peek().kind != TokenKind::Eof {
             let stmt = self.parse_stmt()?;
             stmts.push(stmt);
-            self.expect_stmt_end()?;
+            self.expect_stmt_end_or(&TokenKind::Eof)?;
         }
+        Ok(stmts)
+    }
+
+    fn parse_stmts_until(
+        &mut self,
+        close: &TokenKind,
+        open_span: Span,
+    ) -> Result<Vec<Stmt>, Diagnostic> {
+        let mut stmts = Vec::new();
+        self.skip_stmt_seps();
+        while &self.peek().kind != close {
+            if self.peek().kind == TokenKind::Eof {
+                return Err(Diagnostic::new(
+                    format!("unclosed block (expected {close})"),
+                    open_span,
+                ));
+            }
+            let stmt = self.parse_stmt()?;
+            stmts.push(stmt);
+            self.expect_stmt_end_or(close)?;
+        }
+        self.expect(close)?;
         Ok(stmts)
     }
 
     fn parse_stmt(&mut self) -> Result<Stmt, Diagnostic> {
         let tok = self.peek().clone();
         match &tok.kind {
+            TokenKind::Use => {
+                let span = self.bump().span;
+                self.skip_newlines();
+                let (path, _) = self.expect_ident("file path after `use` (e.g. `use \"policy.th\"`)")?;
+                Ok(Stmt::Use { path, span })
+            }
+            TokenKind::Symmetric | TokenKind::Transitive => {
+                let kind = match tok.kind {
+                    TokenKind::Symmetric => RelTrait::Symmetric,
+                    _ => RelTrait::Transitive,
+                };
+                let span = self.bump().span;
+                self.skip_newlines();
+                let targets = if self.peek().kind == TokenKind::LBrace {
+                    self.parse_brace_ident_list()?
+                } else {
+                    let mut list = Vec::new();
+                    let (first, _) = self.expect_ident("action name after relational trait")?;
+                    list.push(first);
+                    while self.peek().kind == TokenKind::Comma {
+                        self.bump();
+                        self.skip_newlines();
+                        let (nxt, _) = self.expect_ident("action name after `,`")?;
+                        list.push(nxt);
+                    }
+                    list
+                };
+                Ok(Stmt::TraitDecl {
+                    kind,
+                    targets,
+                    span,
+                })
+            }
+            TokenKind::Without => self.parse_without_stmt(),
+            TokenKind::Given => self.parse_given_stmt(),
+            TokenKind::Solve => self.parse_solve_stmt(),
             TokenKind::LBracket => self.parse_ordered_group(),
             TokenKind::LBrace => self.parse_set_group(),
             TokenKind::Question | TokenKind::Check => {
@@ -153,11 +214,111 @@ impl Parser {
         }
     }
 
+    fn parse_without_stmt(&mut self) -> Result<Stmt, Diagnostic> {
+        let span = self.expect(&TokenKind::Without)?;
+        self.skip_newlines();
+        let (name, _) = self.expect_ident("variable or action name after `without`")?;
+        match &self.peek().kind {
+            TokenKind::LeftArrow => {
+                self.bump();
+                self.skip_newlines();
+                let rhs = self.parse_fact_rhs()?;
+                Ok(Stmt::Without {
+                    target: RetractTarget::Fact { name, rhs },
+                    span,
+                })
+            }
+            TokenKind::Colon => {
+                self.bump();
+                self.skip_newlines();
+                let slots = self.parse_action_slots()?;
+                let arg_sets = slots.into_iter().map(|(items, _)| items).collect();
+                Ok(Stmt::Without {
+                    target: RetractTarget::ActionFact { name, arg_sets },
+                    span,
+                })
+            }
+            _ => Err(Diagnostic::new(
+                format!(
+                    "expected `<-` or `:` after `without {name}`, found {}",
+                    self.peek().kind
+                ),
+                self.peek().span,
+            )
+            .with_hint(format!(
+                "retract a label with `without {name} <- label` or an action fact with `without {name}: a -> b`"
+            ))),
+        }
+    }
+
+    fn parse_given_stmt(&mut self) -> Result<Stmt, Diagnostic> {
+        let span = self.expect(&TokenKind::Given)?;
+        self.skip_newlines();
+        if self.peek().kind == TokenKind::LBrace {
+            let open_span = self.expect(&TokenKind::LBrace)?;
+            let body = self.parse_stmts_until(&TokenKind::RBrace, open_span)?;
+            if body.is_empty() {
+                return Err(Diagnostic::new(
+                    "`given { ... }` block cannot be empty",
+                    span,
+                ));
+            }
+            Ok(Stmt::Given { body, span })
+        } else {
+            // Shorthand header assumption followed by `{ ... }`: `given alice <- manager { ? ... }`
+            let header = self.parse_stmt()?;
+            self.skip_stmt_seps();
+            let open_span = self.expect(&TokenKind::LBrace)?;
+            let mut body = vec![header];
+            let rest = self.parse_stmts_until(&TokenKind::RBrace, open_span)?;
+            body.extend(rest);
+            Ok(Stmt::Given { body, span })
+        }
+    }
+
+    fn parse_solve_stmt(&mut self) -> Result<Stmt, Diagnostic> {
+        let span = self.expect(&TokenKind::Solve)?;
+        self.skip_newlines();
+        let (action, _) = self.expect_ident("relation name after `solve`")?;
+        self.expect(&TokenKind::Colon)?;
+        self.skip_newlines();
+        let (domain, _) = self.expect_ident("source domain before `->` in `solve`")?;
+        self.skip_newlines();
+        self.expect(&TokenKind::RightArrow)?;
+        self.skip_newlines();
+        let distinct_target = if self.peek().kind == TokenKind::Distinct {
+            self.bump();
+            self.skip_newlines();
+            true
+        } else {
+            false
+        };
+        let (codomain, _) = self.expect_ident("target domain after `->` in `solve`")?;
+
+        let condition = if self.peek_non_nl().1.kind == TokenKind::Where {
+            self.skip_newlines();
+            self.bump(); // `where`
+            self.skip_newlines();
+            Some(self.parse_expr()?)
+        } else {
+            None
+        };
+
+        Ok(Stmt::Solve(SolveQuery {
+            action,
+            domain,
+            codomain,
+            distinct_target,
+            condition,
+            span,
+        }))
+    }
+
     fn parse_ident_led_stmt(&mut self) -> Result<Stmt, Diagnostic> {
         let (name, span) = self.expect_ident("identifier")?;
 
         match &self.peek().kind {
-            TokenKind::Newline | TokenKind::Semi | TokenKind::Eof => {
+            TokenKind::Newline | TokenKind::Semi | TokenKind::RBrace | TokenKind::Eof => {
                 Ok(Stmt::DataDecl { name, span })
             }
             TokenKind::LeftArrow => {
@@ -196,7 +357,7 @@ impl Parser {
         }
 
         let (first, _) = self.expect_ident("data or variable name after `<-`")?;
-        let (off, next) = self.peek_non_nl();
+        let (_, next) = self.peek_non_nl();
         if next.kind == TokenKind::Plus {
             let mut parts = vec![first];
             while self.peek_non_nl().1.kind == TokenKind::Plus {
@@ -206,7 +367,6 @@ impl Parser {
                 let (p, _) = self.expect_ident("component name after `+`")?;
                 parts.push(p);
             }
-            let _ = off;
             Ok(FactRhs::Composite(parts))
         } else {
             Ok(FactRhs::Single(first))
@@ -346,16 +506,74 @@ impl Parser {
         }
     }
 
-    fn parse_assign_rhs(&mut self, name: String, span: Span) -> Result<Stmt, Diagnostic> {
+    fn is_set_expr_rhs(&self) -> bool {
         if self.peek().kind == TokenKind::LBrace {
-            let members = self.parse_brace_ident_list()?;
-            return Ok(Stmt::NamedSet {
-                name,
-                members,
-                span,
-            });
+            return true;
         }
+        let mut off = 0;
+        let mut paren_depth: i32 = 0;
+        let mut brace_depth: i32 = 0;
+        loop {
+            let kind = &self.peek_n(off).kind;
+            match kind {
+                TokenKind::Eof => break,
+                TokenKind::Contradicts => {
+                    // Skip `contradicts { ... }` block so its braces aren't mistaken for set literals
+                    off += 1;
+                    while matches!(self.peek_n(off).kind, TokenKind::Newline) {
+                        off += 1;
+                    }
+                    if self.peek_n(off).kind == TokenKind::LBrace {
+                        let mut c_depth = 1i32;
+                        off += 1;
+                        while c_depth > 0 && self.peek_n(off).kind != TokenKind::Eof {
+                            match self.peek_n(off).kind {
+                                TokenKind::LBrace => c_depth += 1,
+                                TokenKind::RBrace => c_depth -= 1,
+                                _ => {}
+                            }
+                            off += 1;
+                        }
+                    }
+                    continue;
+                }
+                TokenKind::LParen => paren_depth += 1,
+                TokenKind::RParen => paren_depth = (paren_depth - 1).max(0),
+                TokenKind::LBrace => brace_depth += 1,
+                TokenKind::RBrace => {
+                    if brace_depth == 0 {
+                        break;
+                    }
+                    brace_depth -= 1;
+                }
+                TokenKind::Pipe | TokenKind::Amp | TokenKind::Backslash => return true,
+                TokenKind::Semi if paren_depth == 0 && brace_depth == 0 => break,
+                TokenKind::Newline if paren_depth == 0 && brace_depth == 0 => {
+                    let mut nl_off = off + 1;
+                    while matches!(self.peek_n(nl_off).kind, TokenKind::Newline) {
+                        nl_off += 1;
+                    }
+                    if matches!(
+                        self.peek_n(nl_off).kind,
+                        TokenKind::Pipe | TokenKind::Amp | TokenKind::Backslash
+                    ) {
+                        return true;
+                    }
+                    if !matches!(
+                        self.peek_n(nl_off).kind,
+                        TokenKind::And | TokenKind::Or | TokenKind::Xor | TokenKind::FatArrow
+                    ) {
+                        break;
+                    }
+                }
+                _ => {}
+            }
+            off += 1;
+        }
+        false
+    }
 
+    fn parse_assign_rhs(&mut self, name: String, span: Span) -> Result<Stmt, Diagnostic> {
         if self.peek().kind == TokenKind::Find {
             let query = self.parse_find_query()?;
             return Ok(Stmt::QueryAssign { name, query, span });
@@ -391,13 +609,82 @@ impl Parser {
             return Ok(Stmt::ComposeRule { name, parts, span });
         }
 
+        if self.is_set_expr_rhs() {
+            let expr = self.parse_set_expr()?;
+            return Ok(Stmt::NamedSet { name, expr, span });
+        }
+
         let expr = self.parse_expr()?;
         Ok(Stmt::ConceptRule { name, expr, span })
     }
 
-    fn parse_action_stmt(&mut self, name: String, span: Span) -> Result<Stmt, Diagnostic> {
-        let mut slots: Vec<(Vec<String>, Span)> = Vec::new();
+    // ---- Set Algebra Parser (`|`, `\`, `&`) ----
 
+    fn parse_set_expr(&mut self) -> Result<SetExpr, Diagnostic> {
+        let mut left = self.parse_set_intersect()?;
+        while matches!(
+            self.peek_non_nl().1.kind,
+            TokenKind::Pipe | TokenKind::Backslash
+        ) {
+            self.skip_newlines();
+            let tok = self.bump();
+            let op = match tok.kind {
+                TokenKind::Pipe => SetOp::Union,
+                _ => SetOp::Diff,
+            };
+            self.skip_newlines();
+            let right = self.parse_set_intersect()?;
+            left = SetExpr::Binary {
+                op,
+                left: Box::new(left),
+                right: Box::new(right),
+                span: tok.span,
+            };
+        }
+        Ok(left)
+    }
+
+    fn parse_set_intersect(&mut self) -> Result<SetExpr, Diagnostic> {
+        let mut left = self.parse_set_primary()?;
+        while self.peek_non_nl().1.kind == TokenKind::Amp {
+            self.skip_newlines();
+            let span = self.bump().span;
+            self.skip_newlines();
+            let right = self.parse_set_primary()?;
+            left = SetExpr::Binary {
+                op: SetOp::Intersect,
+                left: Box::new(left),
+                right: Box::new(right),
+                span,
+            };
+        }
+        Ok(left)
+    }
+
+    fn parse_set_primary(&mut self) -> Result<SetExpr, Diagnostic> {
+        match self.peek().kind {
+            TokenKind::LBrace => {
+                let s = self.peek().span;
+                let members = self.parse_brace_ident_list()?;
+                Ok(SetExpr::Literal(members, s))
+            }
+            TokenKind::LParen => {
+                self.bump();
+                self.skip_newlines();
+                let inner = self.parse_set_expr()?;
+                self.skip_newlines();
+                self.expect(&TokenKind::RParen)?;
+                Ok(inner)
+            }
+            _ => {
+                let (name, span) = self.expect_ident("set name, label, or `{ ... }` in set expression")?;
+                Ok(SetExpr::Ref(name, span))
+            }
+        }
+    }
+
+    fn parse_action_slots(&mut self) -> Result<Vec<(Vec<String>, Span)>, Diagnostic> {
+        let mut slots: Vec<(Vec<String>, Span)> = Vec::new();
         loop {
             let slot_span = self.peek().span;
             if self.peek().kind == TokenKind::LBrace {
@@ -416,6 +703,11 @@ impl Parser {
                 break;
             }
         }
+        Ok(slots)
+    }
+
+    fn parse_action_stmt(&mut self, name: String, span: Span) -> Result<Stmt, Diagnostic> {
+        let slots = self.parse_action_slots()?;
 
         if self.peek_non_nl().1.kind == TokenKind::Assign {
             self.skip_newlines();
@@ -510,11 +802,16 @@ impl Parser {
     }
 
     fn parse_quantifier(&mut self) -> Result<Expr, Diagnostic> {
-        if matches!(self.peek().kind, TokenKind::All | TokenKind::Any) {
+        if matches!(
+            self.peek().kind,
+            TokenKind::All | TokenKind::Any | TokenKind::No | TokenKind::One
+        ) {
             let tok = self.bump();
             let kind = match tok.kind {
                 TokenKind::All => QuantKind::All,
-                _ => QuantKind::Any,
+                TokenKind::Any => QuantKind::Any,
+                TokenKind::No => QuantKind::No,
+                _ => QuantKind::One,
             };
             self.skip_newlines();
             let (var, _) = self.expect_ident("variable name after quantifier")?;
@@ -546,8 +843,8 @@ impl Parser {
             self.skip_newlines();
             let span = self.bump().span;
             self.skip_newlines();
-            // Right-associative implication `A => B => C` == `A => (B => C)`
-            let right = self.parse_implies()?;
+            // Right-associative implication `A => B => C` == `A => (B => C)`, allowing quantifiers on RHS
+            let right = self.parse_expr()?;
             return Ok(Expr::Binary {
                 op: LogicOp::Implies,
                 left: Box::new(left),
@@ -616,6 +913,19 @@ impl Parser {
                 self.skip_newlines();
                 self.expect(&TokenKind::RParen)?;
                 Ok(inner)
+            }
+            TokenKind::Contradicts => {
+                let span = self.bump().span;
+                self.skip_newlines();
+                let open_span = self.expect(&TokenKind::LBrace)?;
+                let stmts = self.parse_stmts_until(&TokenKind::RBrace, open_span)?;
+                if stmts.is_empty() {
+                    return Err(Diagnostic::new(
+                        "`contradicts { ... }` block cannot be empty",
+                        span,
+                    ));
+                }
+                Ok(Expr::Contradicts { stmts, span })
             }
             TokenKind::Distinct => {
                 let span = self.bump().span;

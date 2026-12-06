@@ -84,6 +84,10 @@ if [ ! -f "${LANG_TOML}" ] || ! grep -q 'name = "think"' "${LANG_TOML}"; then
     printf "\n" >> "${LANG_TOML}"
   fi
   cat >> "${LANG_TOML}" <<EOF
+[language-server.think-lsp]
+command = "${REPO_ROOT}/think"
+args = ["--lsp"]
+
 [[language]]
 name = "think"
 scope = "source.think"
@@ -92,6 +96,7 @@ file-types = ["th"]
 shebangs = ["think"]
 comment-token = "#"
 roots = ["Cargo.toml"]
+language-servers = ["think-lsp"]
 indent = { tab-width = 2, unit = "  " }
 grammar = "think"
 

@@ -1,0 +1,37 @@
+# Example 5: Modular Imports, Set Algebra & "What-If" Hypotheticals
+# Imports the company hierarchy knowledge base and explores counterfactual
+# promotions, policy exclusions, and contradiction queries without mutating base state.
+
+use "02_company_hierarchy.th"
+
+# Set algebra: `|` (union), `&` (intersection), `\` (difference)
+individual_contributors = (staff & employee) \ leadership
+decision_makers         = (staff & leadership) | { acme }
+
+find IC in individual_contributors
+find Leader in decision_makers
+
+# Exact uniqueness (`one`) and negative (`no`) quantifiers
+assert one Org in staff: Org == company
+assert no IC in individual_contributors: manages(IC, bob)
+
+# Hypothetical scenario: What if `alice` were promoted from `associate` to `manager`?
+given {
+    without alice <- associate
+    alice <- manager
+
+    ? alice == leadership
+    find Report in staff where manages: alice -> Report
+    ? can_promote: carol -> alice
+}
+
+# Outside `given { ... }`, the base world is untouched (`alice` is still an `associate`)
+assert alice == associate and alice != leadership
+
+# First-class contradiction checks: test whether hypothetical facts violate invariants
+? contradicts { alice <- employer }
+explain contradicts { alice <- employer }
+
+# Query which members of `staff` can legally be classified as `employer` without contradiction
+valid_employers = find X in staff where not contradicts { X <- employer }
+assert acme in valid_employers and (all X in valid_employers: X == acme)

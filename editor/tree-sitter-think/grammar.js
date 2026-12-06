@@ -12,6 +12,11 @@ module.exports = grammar({
     _statement: ($) =>
       seq(
         choice(
+          $.use_stmt,
+          $.trait_stmt,
+          $.without_stmt,
+          $.given_stmt,
+          $.solve_stmt,
           $.data_decl,
           $.fact_stmt,
           $.ordered_group,
@@ -37,6 +42,47 @@ module.exports = grammar({
     identifier: (_) => token(/[A-Za-z0-9_]+(-[A-Za-z0-9_]+)*/),
 
     _atom: ($) => choice($.identifier, $.string),
+
+    use_stmt: ($) => seq("use", field("path", $._atom)),
+
+    trait_stmt: ($) =>
+      seq(
+        choice("symmetric", "transitive"),
+        choice(
+          $.label_set,
+          seq($._atom, repeat(seq(",", $._atom))),
+        ),
+      ),
+
+    without_stmt: ($) =>
+      seq(
+        "without",
+        choice(
+          seq(field("target", $._atom), "<-", field("value", $._fact_rhs)),
+          seq(field("action", $._atom), ":", field("args", $.arrow_chain)),
+        ),
+      ),
+
+    given_stmt: ($) =>
+      seq(
+        "given",
+        optional(choice($.fact_stmt, $.without_stmt, $.action_fact)),
+        "{",
+        repeat1($._statement),
+        "}",
+      ),
+
+    solve_stmt: ($) =>
+      seq(
+        "solve",
+        field("action", $._atom),
+        ":",
+        field("domain", $._atom),
+        "->",
+        optional("distinct"),
+        field("codomain", $._atom),
+        optional(seq("where", $._expr)),
+      ),
 
     data_decl: ($) => field("name", $._atom),
 
@@ -76,7 +122,18 @@ module.exports = grammar({
         optional(seq("<-", field("value", $._fact_rhs))),
       ),
 
-    named_set: ($) => seq(field("name", $._atom), "=", $.label_set),
+    named_set: ($) => seq(field("name", $._atom), "=", $._set_expr),
+
+    _set_expr: ($) => choice($.label_set, $.set_binary_expr),
+
+    set_binary_expr: ($) =>
+      choice(
+        prec.left(1, seq($._set_operand, choice("|", "\\"), $._set_operand)),
+        prec.left(2, seq($._set_operand, "&", $._set_operand)),
+      ),
+
+    _set_operand: ($) =>
+      choice($.label_set, $._atom, seq("(", $.set_binary_expr, ")")),
 
     query_assign: ($) => seq(field("name", $._atom), "=", $.find_query),
 
@@ -130,7 +187,7 @@ module.exports = grammar({
 
     quantifier_expr: ($) =>
       seq(
-        choice("all", "any"),
+        choice("all", "any", "no", "none", "one"),
         field("var", $._atom),
         optional(seq(choice("in", "from"), field("domain", $._atom))),
         ":",
@@ -155,12 +212,13 @@ module.exports = grammar({
         alias(seq($._and_expr, "and", $._not_expr), $.binary_expr),
       ),
 
-    _not_expr: ($) => choice( $.unary_expr, $._primary_expr),
+    _not_expr: ($) => choice($.unary_expr, $._primary_expr),
     unary_expr: ($) => seq("not", $._not_expr),
 
     _primary_expr: ($) =>
       choice(
         $.paren_expr,
+        $.contradicts_expr,
         $.distinct_expr,
         $.subject_order_expr,
         $.action_call,
@@ -169,6 +227,8 @@ module.exports = grammar({
       ),
 
     paren_expr: ($) => seq("(", $._expr, ")"),
+
+    contradicts_expr: ($) => seq("contradicts", "{", repeat1($._statement), "}"),
 
     distinct_expr: ($) =>
       seq("distinct", "(", $._atom, repeat(seq(",", $._atom)), ")"),

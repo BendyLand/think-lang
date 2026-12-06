@@ -1,6 +1,8 @@
 (action_rule) @function.around
 (concept_rule) @function.around
 (compose_rule) @function.around
+(solve_stmt) @function.around
+(given_stmt) @function.around
 
 (ordered_group) @class.around
 (set_group) @class.around

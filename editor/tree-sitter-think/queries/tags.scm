@@ -1,6 +1,9 @@
 (action_rule
   action: (identifier) @name) @definition.function
 
+(solve_stmt
+  action: (identifier) @name) @definition.function
+
 (concept_rule
   name: (identifier) @name) @definition.type
 

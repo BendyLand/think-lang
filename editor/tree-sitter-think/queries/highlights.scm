@@ -35,6 +35,9 @@
   ">"
   "="
   "+"
+  "|"
+  "&"
+  "\\"
 ] @operator
 
 ; Logical Connectives & Quantifiers
@@ -51,16 +54,30 @@
 [
   "all"
   "any"
+  "no"
+  "none"
+  "one"
 ] @keyword.control.repeat
 
-"distinct" @keyword.modifier
-(distinct_expr "distinct" @function.builtin)
+[
+  "distinct"
+  "symmetric"
+  "transitive"
+] @keyword.modifier
 
-; Query & Script Directives
+(distinct_expr "distinct" @function.builtin)
+(contradicts_expr "contradicts" @function.builtin)
+
+; Imports, Hypotheticals, Solver & Query Directives
+"use" @keyword.control.import
+
 [
   "find"
   "select"
   "where"
+  "solve"
+  "given"
+  "without"
   "check"
   "explain"
   "assert"
@@ -76,8 +93,12 @@
 (data_decl
   name: (identifier) @type.definition)
 
-; Labels/domains on RHS of `<-`, `in`, `from`, and `+` compositions
+; Labels/domains on RHS of `<-`, `in`, `from`, `solve`, and `+` compositions
 (fact_stmt
+  target: (identifier) @variable
+  value: (identifier) @type)
+
+(without_stmt
   target: (identifier) @variable
   value: (identifier) @type)
 
@@ -99,6 +120,11 @@
 
 (quantifier_expr
   domain: (identifier) @type)
+
+(solve_stmt
+  action: (identifier) @function
+  domain: (identifier) @type
+  codomain: (identifier) @type)
 
 (possible_stmt
   target: (identifier) @type)
@@ -128,12 +154,18 @@
     (arrow_slot
       (identifier) @variable.parameter)))
 
-; Action definitions, facts, and calls (`manages: A -> B`, `same_dept(U, D)`)
+; Action definitions, facts, traits, retractions, and calls
 (action_rule
   action: (identifier) @function)
 
 (action_fact
   action: (identifier) @function)
+
+(without_stmt
+  action: (identifier) @function)
+
+(trait_stmt
+  (identifier) @function)
 
 (action_call
   action: (identifier) @function)

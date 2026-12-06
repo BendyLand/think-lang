@@ -15,12 +15,21 @@ pub enum TokenKind {
     From,
     All,
     Any,
+    No,
+    One,
     Find,
     Where,
     Check,
     Explain,
     Assert,
     Possible,
+    Use,
+    Given,
+    Without,
+    Contradicts,
+    Solve,
+    Symmetric,
+    Transitive,
     // Operators & symbols
     LeftArrow,  // <-
     RightArrow, // ->
@@ -33,6 +42,9 @@ pub enum TokenKind {
     Gt,         // >
     Assign,     // =
     Plus,       // +
+    Pipe,       // |
+    Amp,        // &
+    Backslash,  // \
     Colon,      // :
     Question,   // ?
     Comma,      // ,
@@ -61,12 +73,21 @@ impl fmt::Display for TokenKind {
             TokenKind::From => write!(f, "`from`"),
             TokenKind::All => write!(f, "`all`"),
             TokenKind::Any => write!(f, "`any`"),
+            TokenKind::No => write!(f, "`no`"),
+            TokenKind::One => write!(f, "`one`"),
             TokenKind::Find => write!(f, "`find`"),
             TokenKind::Where => write!(f, "`where`"),
             TokenKind::Check => write!(f, "`check`"),
             TokenKind::Explain => write!(f, "`explain`"),
             TokenKind::Assert => write!(f, "`assert`"),
             TokenKind::Possible => write!(f, "`possible`"),
+            TokenKind::Use => write!(f, "`use`"),
+            TokenKind::Given => write!(f, "`given`"),
+            TokenKind::Without => write!(f, "`without`"),
+            TokenKind::Contradicts => write!(f, "`contradicts`"),
+            TokenKind::Solve => write!(f, "`solve`"),
+            TokenKind::Symmetric => write!(f, "`symmetric`"),
+            TokenKind::Transitive => write!(f, "`transitive`"),
             TokenKind::LeftArrow => write!(f, "`<-`"),
             TokenKind::RightArrow => write!(f, "`->`"),
             TokenKind::FatArrow => write!(f, "`=>`"),
@@ -78,6 +99,9 @@ impl fmt::Display for TokenKind {
             TokenKind::Gt => write!(f, "`>`"),
             TokenKind::Assign => write!(f, "`=`"),
             TokenKind::Plus => write!(f, "`+`"),
+            TokenKind::Pipe => write!(f, "`|`"),
+            TokenKind::Amp => write!(f, "`&`"),
+            TokenKind::Backslash => write!(f, "`\\`"),
             TokenKind::Colon => write!(f, "`:`"),
             TokenKind::Question => write!(f, "`?`"),
             TokenKind::Comma => write!(f, "`,`"),
@@ -105,6 +129,8 @@ pub struct Diagnostic {
     pub message: String,
     pub span: Span,
     pub hint: Option<String>,
+    pub is_contradiction: bool,
+    pub source_override: Option<(String, String)>,
 }
 
 impl Diagnostic {
@@ -113,6 +139,18 @@ impl Diagnostic {
             message: message.into(),
             span,
             hint: None,
+            is_contradiction: false,
+            source_override: None,
+        }
+    }
+
+    pub fn contradiction(message: impl Into<String>, span: Span) -> Self {
+        Self {
+            message: message.into(),
+            span,
+            hint: None,
+            is_contradiction: true,
+            source_override: None,
         }
     }
 
@@ -121,7 +159,18 @@ impl Diagnostic {
         self
     }
 
-    pub fn render(&self, source_name: &str, source: &str) -> String {
+    pub fn with_source_if_unset(mut self, name: impl Into<String>, src: impl Into<String>) -> Self {
+        if self.source_override.is_none() {
+            self.source_override = Some((name.into(), src.into()));
+        }
+        self
+    }
+
+    pub fn render(&self, default_source_name: &str, default_source: &str) -> String {
+        let (source_name, source) = match &self.source_override {
+            Some((n, s)) => (n.as_str(), s.as_str()),
+            None => (default_source_name, default_source),
+        };
         let mut out = format!(
             "error: {}\n  --> {}:{}:{}\n",
             self.message, source_name, self.span.line, self.span.col
@@ -176,8 +225,10 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Diagnostic> {
                 col += 1;
             }
             '\n' => {
-                if !matches!(tokens.last().map(|t: &Token| &t.kind), Some(TokenKind::Newline) | None)
-                {
+                if !matches!(
+                    tokens.last().map(|t: &Token| &t.kind),
+                    Some(TokenKind::Newline) | None
+                ) {
                     tokens.push(Token {
                         kind: TokenKind::Newline,
                         span,
@@ -267,7 +318,7 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Diagnostic> {
                     col += 2;
                 } else {
                     return Err(Diagnostic::new(
-                        "unexpected `-` (Think has no numeric primitives; did you mean `->` or `<-`?)",
+                        "unexpected `-` (Think has no numeric primitives; did you mean `->`, `<-`, or `\\` for set difference?)",
                         span,
                     ));
                 }
@@ -331,6 +382,30 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Diagnostic> {
             '+' => {
                 tokens.push(Token {
                     kind: TokenKind::Plus,
+                    span,
+                });
+                pos += 1;
+                col += 1;
+            }
+            '|' => {
+                tokens.push(Token {
+                    kind: TokenKind::Pipe,
+                    span,
+                });
+                pos += 1;
+                col += 1;
+            }
+            '&' => {
+                tokens.push(Token {
+                    kind: TokenKind::Amp,
+                    span,
+                });
+                pos += 1;
+                col += 1;
+            }
+            '\\' => {
+                tokens.push(Token {
+                    kind: TokenKind::Backslash,
                     span,
                 });
                 pos += 1;
@@ -447,12 +522,21 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Diagnostic> {
                     "from" => TokenKind::From,
                     "all" => TokenKind::All,
                     "any" => TokenKind::Any,
+                    "no" | "none" => TokenKind::No,
+                    "one" => TokenKind::One,
                     "find" | "select" => TokenKind::Find,
                     "where" => TokenKind::Where,
                     "check" => TokenKind::Check,
                     "explain" => TokenKind::Explain,
                     "assert" => TokenKind::Assert,
                     "possible" => TokenKind::Possible,
+                    "use" => TokenKind::Use,
+                    "given" => TokenKind::Given,
+                    "without" => TokenKind::Without,
+                    "contradicts" => TokenKind::Contradicts,
+                    "solve" => TokenKind::Solve,
+                    "symmetric" => TokenKind::Symmetric,
+                    "transitive" => TokenKind::Transitive,
                     _ => TokenKind::Ident(ident),
                 };
                 tokens.push(Token { kind, span });

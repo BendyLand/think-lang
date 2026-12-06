@@ -6,31 +6,44 @@ use std::io::{self, BufRead, Write};
 const REPL_HELP: &str = "\
 Think Interactive Shell — Quick Reference
 ─────────────────────────────────────────
-  Declarations & Facts:
+  Declarations, Imports & Sets:
+    use \"policy.th\"                   Import another Think script
     person                            Create raw symbolic data
     associate <- employee             Assign data/label to a variable
     [ intern, associate, manager ]    Create an ordered group (intern < associate < manager)
     { alice, bob } <- associate       Assign data to an unordered group
     staff = { alice, bob, carol }     Define a named set
+    eligible = (staff | legal) \\ mgr  Combine sets with `|` (union), `&` (intersect), `\\` (diff)
     timmy <- alice + bob              Compose a variable from parts
 
-  Rules & Constraints:
+  Rules, Traits & Constraints:
     employee = not employer           Constraint on existing data/variable
     leadership = manager or company   Derived concept on a new name
     child = parent + distinct parent  Composition rule
     likes: alice -> bob               Ground action fact
     manages: A -> B = A > B           Parameterized action rule
+    symmetric friends                 Symmetric binary relation trait
+    transitive reaches                Transitive binary relation trait
 
-  Queries:
+  Queries, Hypotheticals & Solver:
     ? pays: company -> associate      Check if true/false (or solve unbound vars)
+    ? contradicts { bob <- employer } Test whether hypothetical facts violate constraints
+    given { alice <- manager; ? ... } Run \"what-if\" scenario in an isolated fork
+    without alice <- associate        Retract a fact (e.g. inside `given { ... }`)
     find X in employee where X > associate
                                       Declarative LINQ/SQL-style search
+    solve assigned: day -> distinct eng where ...
+                                      Synthesize a relation satisfying constraints
     explain can_promote: manager -> associate
-                                      Show step-by-step reasoning proof
+                                      Show step-by-step reasoning proof (with witnesses)
     possible child                    List valid combinations for a `+` rule
+    Quantifiers: `all`, `any`, `no` (`none`), `one`
 
   REPL Commands:
     :kb         Inspect current knowledge base & inferred relations
+    :json       Print current knowledge base as JSON
+    :graph      Export knowledge base as a Mermaid flowchart
+    :dot        Export knowledge base as Graphviz DOT
     :load PATH  Load a .th script into the session
     :reset      Clear the knowledge base
     :help       Show this help message
@@ -38,7 +51,7 @@ Think Interactive Shell — Quick Reference
 ";
 
 pub fn run_repl(mut engine: Engine) -> io::Result<()> {
-    println!("Think v0.1.0 — Symbolic Logic Language");
+    println!("Think v0.2.0 — Symbolic Logic Language");
     println!("Type `:help` for syntax & commands, `:kb` to inspect state, `:quit` to exit.\n");
 
     let stdin = io::stdin();
@@ -80,6 +93,27 @@ pub fn run_repl(mut engine: Engine) -> io::Result<()> {
                 }
                 continue;
             }
+            if trimmed == ":json" {
+                match engine.kb_to_json() {
+                    Ok(val) => println!("{}", val.to_string_pretty()),
+                    Err(d) => eprint!("{}", d.render("<repl>", "")),
+                }
+                continue;
+            }
+            if matches!(trimmed, ":graph" | ":mermaid") {
+                match engine.format_mermaid() {
+                    Ok(s) => println!("{s}"),
+                    Err(d) => eprint!("{}", d.render("<repl>", "")),
+                }
+                continue;
+            }
+            if trimmed == ":dot" {
+                match engine.format_dot() {
+                    Ok(s) => println!("{s}"),
+                    Err(d) => eprint!("{}", d.render("<repl>", "")),
+                }
+                continue;
+            }
             if trimmed == ":reset" {
                 engine = Engine::new();
                 println!("Knowledge base cleared.");
@@ -94,6 +128,7 @@ pub fn run_repl(mut engine: Engine) -> io::Result<()> {
                 match fs::read_to_string(path) {
                     Ok(src) => {
                         let mut snapshot = engine.clone();
+                        snapshot.set_current_file(path);
                         match parse_str(&src).and_then(|stmts| snapshot.execute_program(&stmts)) {
                             Ok(outputs) => {
                                 engine = snapshot;

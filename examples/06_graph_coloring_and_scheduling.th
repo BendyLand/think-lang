@@ -1,0 +1,67 @@
+# Example 6: Relational Traits (`symmetric`, `transitive`) & Constraint Solving (`solve`)
+# Demonstrates declarative graph coloring and injective shift assignment.
+
+# --- Part 1: Map Coloring with Symmetric & Transitive Relations ---
+
+country
+color
+
+{ france, belgium, luxembourg, germany, netherlands, switzerland } <- country
+{ red, gold, blue } <- color
+
+# `borders` is undirected; `reachable` is its symmetric + transitive closure
+symmetric borders
+symmetric reachable
+transitive reachable
+
+borders: france -> { belgium, luxembourg, germany, switzerland }
+borders: belgium -> { netherlands, germany, luxembourg }
+borders: germany -> { netherlands, luxembourg, switzerland }
+
+reachable: A -> B = borders(A, B)
+
+# Every country in this contiguous region can reach every other country
+assert all A in country: all B in country: reachable(A, B)
+
+# Because France, Belgium, Luxembourg, and Germany all mutually border one another (K4),
+# a 3-coloring is impossible — `solve` proves unsatisfiability automatically!
+given {
+    solve colored_3: country -> color where
+        all A in country: all B in country:
+            borders(A, B) => no C in color: (colored_3(A, C) and colored_3(B, C))
+}
+
+# Add a 4th color and synthesize a valid map coloring
+palette4 = color | { green }
+
+solve colored: country -> palette4 where
+    all A in country: all B in country:
+        borders(A, B) => no C in palette4: (colored(A, C) and colored(B, C))
+
+# Downstream assertions query the synthesized `colored` relation directly
+assert all A in country: one C in palette4: colored(A, C)
+assert all A in country: all B in country:
+    borders(A, B) => no C in palette4: (colored(A, C) and colored(B, C))
+
+# --- Part 2: Injective Shift Assignment (`distinct`) with Pre-Pinned Clues ---
+
+shift
+engineer
+
+[ mon, tue, wed, thu ] <- shift
+[ junior, mid, senior, lead ]
+ava  <- { engineer, junior }
+ben  <- { engineer, mid }
+cleo <- { engineer, senior }
+dev  <- { engineer, lead }
+
+# Pin a known assignment clue up front: Ben is on call Tuesday
+on_call: tue -> ben
+
+# Assign each shift a distinct engineer so Friday-eve (`thu`) has a senior+ lead
+# and Monday's engineer outranks Wednesday's engineer
+solve on_call: shift -> distinct engineer where
+    (any E in engineer: on_call(thu, E) and E >= senior)
+    and (any M in engineer: any W in engineer: on_call(mon, M) and on_call(wed, W) and M > W)
+
+? on_call: thu -> Who
