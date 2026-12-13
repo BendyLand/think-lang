@@ -77,7 +77,8 @@ public enum REPL {
             print(prompt, terminator: "")
             fflush(nil)
 
-            guard let line = readLine(strippingNewline: true) else {
+            guard let line = readLine(strippingNewline: true)
+            else {
                 print()
                 break
             }
@@ -98,7 +99,8 @@ public enum REPL {
                     do {
                         let s = try engine.formatSummary()
                         print(s.isEmpty ? "(knowledge base is empty)" : s)
-                    } catch {
+                    }
+                    catch {
                         eprint(error.render(defaultSourceName: "<repl>", defaultSource: ""))
                     }
                     continue
@@ -107,7 +109,8 @@ public enum REPL {
                     do {
                         let val = try engine.kbToJSON()
                         print(val.toPrettyString())
-                    } catch {
+                    }
+                    catch {
                         eprint(error.render(defaultSourceName: "<repl>", defaultSource: ""))
                     }
                     continue
@@ -115,7 +118,8 @@ public enum REPL {
                 if trimmed == ":graph" || trimmed == ":mermaid" {
                     do {
                         print(try engine.formatMermaid())
-                    } catch {
+                    }
+                    catch {
                         eprint(error.render(defaultSourceName: "<repl>", defaultSource: ""))
                     }
                     continue
@@ -123,7 +127,8 @@ public enum REPL {
                 if trimmed == ":dot" {
                     do {
                         print(try engine.formatDot())
-                    } catch {
+                    }
+                    catch {
                         eprint(error.render(defaultSourceName: "<repl>", defaultSource: ""))
                     }
                     continue
@@ -143,7 +148,8 @@ public enum REPL {
                     let src: String
                     do {
                         src = try String(contentsOfFile: path, encoding: .utf8)
-                    } catch {
+                    }
+                    catch {
                         eprintln("error: could not read `\(path)`: \(error)")
                         continue
                     }
@@ -157,7 +163,8 @@ public enum REPL {
                         for out in outputs {
                             print(out.formatHuman())
                         }
-                    } catch {
+                    }
+                    catch {
                         eprint(error.render(defaultSourceName: path, defaultSource: src))
                     }
                     continue
@@ -179,7 +186,8 @@ public enum REPL {
                 for out in outputs {
                     print(out.formatHuman())
                 }
-            } catch {
+            }
+            catch {
                 eprint(error.render(defaultSourceName: "<repl>", defaultSource: source))
             }
         }

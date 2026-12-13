@@ -41,12 +41,14 @@ public indirect enum JSONValue: Equatable, Sendable {
     }
 
     public var intValue: Int? {
-        guard let n = int64Value, n >= 0, let i = Int(exactly: n) else { return nil }
+        guard let n = int64Value, n >= 0, let i = Int(exactly: n)
+        else { return nil }
         return i
     }
 
     public var arrayValue: [JSONValue]? {
-        guard case .array(let items) = self else { return nil }
+        guard case .array(let items) = self
+        else { return nil }
         return items
     }
 
@@ -80,7 +82,8 @@ public indirect enum JSONValue: Equatable, Sendable {
         case .number(let f):
             if f.isFinite {
                 out += String(f)
-            } else {
+            }
+            else {
                 out += "null"
             }
         case .string(let s):
@@ -117,7 +120,8 @@ public indirect enum JSONValue: Equatable, Sendable {
                     item.writeCompact(into: &out)
                 }
                 out.append("]")
-            } else {
+            }
+            else {
                 out += "[\n"
                 for (i, item) in items.enumerated() {
                     out += nextPad
@@ -210,7 +214,8 @@ private struct JSONParser {
 
     mutating func parseValue() throws(JSONParseError) -> JSONValue {
         skipWhitespace()
-        guard let b = peek() else {
+        guard let b = peek()
+        else {
             throw JSONParseError("unexpected end of JSON")
         }
         switch b {
@@ -244,7 +249,8 @@ private struct JSONParser {
     }
 
     mutating func parseString() throws(JSONParseError) -> String {
-        guard peek() == UInt8(ascii: "\"") else {
+        guard peek() == UInt8(ascii: "\"")
+        else {
             throw JSONParseError("expected `\"`")
         }
         pos += 1
@@ -252,7 +258,8 @@ private struct JSONParser {
 
         func flushUTF8(into out: inout String) throws(JSONParseError) {
             if utf8Buf.isEmpty { return }
-            guard let decoded = String(bytes: utf8Buf, encoding: .utf8) else {
+            guard let decoded = String(bytes: utf8Buf, encoding: .utf8)
+            else {
                 throw JSONParseError("invalid UTF-8 in JSON string")
             }
             out += decoded
@@ -270,7 +277,8 @@ private struct JSONParser {
             if b == UInt8(ascii: "\\") {
                 try flushUTF8(into: &out)
                 pos += 1
-                guard pos < bytes.count else {
+                guard pos < bytes.count
+                else {
                     throw JSONParseError("unterminated escape")
                 }
                 let esc = bytes[pos]
@@ -300,13 +308,15 @@ private struct JSONParser {
                                 out.unicodeScalars.append(sc)
                             }
                         }
-                    } else if let sc = Unicode.Scalar(UInt32(code)) {
+                    }
+                    else if let sc = Unicode.Scalar(UInt32(code)) {
                         out.unicodeScalars.append(sc)
                     }
                 default:
                     throw JSONParseError("unknown escape `\\\(Unicode.Scalar(esc))`")
                 }
-            } else {
+            }
+            else {
                 utf8Buf.append(b)
                 pos += 1
             }
@@ -321,7 +331,8 @@ private struct JSONParser {
             throw JSONParseError("incomplete \\u escape")
         }
         pos += 4
-        guard let val = UInt16(hex, radix: 16) else {
+        guard let val = UInt16(hex, radix: 16)
+        else {
             throw JSONParseError("invalid hex digits")
         }
         return val
@@ -351,13 +362,15 @@ private struct JSONParser {
                 pos += 1
             }
         }
-        guard let str = String(bytes: bytes[start..<pos], encoding: .utf8) else {
+        guard let str = String(bytes: bytes[start..<pos], encoding: .utf8)
+        else {
             throw JSONParseError("invalid number")
         }
         if !isFloat, let n = Int64(str) {
             return .int(n)
         }
-        guard let f = Double(str) else {
+        guard let f = Double(str)
+        else {
             throw JSONParseError("invalid JSON number `\(str)`")
         }
         return .number(f)

@@ -267,7 +267,8 @@ public enum Lexer {
                         pos += 1
                         col += 1
                         buf.unicodeScalars.append(chars[pos])
-                    } else {
+                    }
+                    else {
                         buf.unicodeScalars.append(c)
                     }
                     pos += 1
@@ -286,11 +287,13 @@ public enum Lexer {
                     tokens.append(Token(kind: .leftArrow, span: span))
                     pos += 2
                     col += 2
-                } else if pos + 1 < chars.count && chars[pos + 1] == "=" {
+                }
+                else if pos + 1 < chars.count && chars[pos + 1] == "=" {
                     tokens.append(Token(kind: .ltEq, span: span))
                     pos += 2
                     col += 2
-                } else {
+                }
+                else {
                     tokens.append(Token(kind: .lt, span: span))
                     pos += 1
                     col += 1
@@ -301,7 +304,8 @@ public enum Lexer {
                     tokens.append(Token(kind: .rightArrow, span: span))
                     pos += 2
                     col += 2
-                } else {
+                }
+                else {
                     throw Diagnostic(
                         message:
                             "unexpected `-` (Think has no numeric primitives; did you mean `->`, `<-`, or `\\` for set difference?)",
@@ -314,11 +318,13 @@ public enum Lexer {
                     tokens.append(Token(kind: .eqEq, span: span))
                     pos += 2
                     col += 2
-                } else if pos + 1 < chars.count && chars[pos + 1] == ">" {
+                }
+                else if pos + 1 < chars.count && chars[pos + 1] == ">" {
                     tokens.append(Token(kind: .fatArrow, span: span))
                     pos += 2
                     col += 2
-                } else {
+                }
+                else {
                     tokens.append(Token(kind: .assign, span: span))
                     pos += 1
                     col += 1
@@ -329,7 +335,8 @@ public enum Lexer {
                     tokens.append(Token(kind: .notEq, span: span))
                     pos += 2
                     col += 2
-                } else {
+                }
+                else {
                     throw Diagnostic(
                         message: "unexpected `!` (use `not` for logical negation or `!=` for inequality)",
                         span: span
@@ -341,7 +348,8 @@ public enum Lexer {
                     tokens.append(Token(kind: .gtEq, span: span))
                     pos += 2
                     col += 2
-                } else {
+                }
+                else {
                     tokens.append(Token(kind: .gt, span: span))
                     pos += 1
                     col += 1
@@ -412,11 +420,13 @@ public enum Lexer {
                         ident.unicodeScalars.append(cur)
                         pos += 1
                         col += 1
-                    } else if cur == "-" && pos + 1 < chars.count && isIdentContinue(chars[pos + 1]) {
+                    }
+                    else if cur == "-" && pos + 1 < chars.count && isIdentContinue(chars[pos + 1]) {
                         ident.unicodeScalars.append(cur)
                         pos += 1
                         col += 1
-                    } else {
+                    }
+                    else {
                         break
                     }
                 }

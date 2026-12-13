@@ -74,11 +74,13 @@ private func runSingleFile(
     let source: String
     do {
         source = try String(contentsOfFile: path, encoding: .utf8)
-    } catch {
+    }
+    catch {
         let msg = "failed to read `\(path)`: \(error)"
         if format == .json {
             emitJSONError(path: path, message: msg, line: 0, col: 0, hint: nil)
-        } else {
+        }
+        else {
             eprintln("error: \(msg)")
         }
         return false
@@ -89,7 +91,8 @@ private func runSingleFile(
     let stmts: [Stmt]
     do {
         stmts = try Parser.parse(source)
-    } catch {
+    }
+    catch {
         if format == .json {
             emitJSONError(
                 path: error.sourceOverride?.name ?? path,
@@ -98,7 +101,8 @@ private func runSingleFile(
                 col: error.span.col,
                 hint: error.hint
             )
-        } else {
+        }
+        else {
             eprint(error.render(defaultSourceName: path, defaultSource: source))
         }
         return false
@@ -107,7 +111,8 @@ private func runSingleFile(
     let outputs: [ExecOutput]
     do {
         outputs = try engine.executeProgram(stmts)
-    } catch {
+    }
+    catch {
         if format == .json {
             emitJSONError(
                 path: error.sourceOverride?.name ?? path,
@@ -116,7 +121,8 @@ private func runSingleFile(
                 col: error.span.col,
                 hint: error.hint
             )
-        } else {
+        }
+        else {
             eprint(error.render(defaultSourceName: path, defaultSource: source))
         }
         return false
@@ -139,7 +145,8 @@ private func runSingleFile(
     case .mermaid:
         do {
             print(try engine.formatMermaid())
-        } catch {
+        }
+        catch {
             eprint(error.render(defaultSourceName: path, defaultSource: source))
             return false
         }
@@ -147,7 +154,8 @@ private func runSingleFile(
     case .dot:
         do {
             print(try engine.formatDot())
-        } catch {
+        }
+        catch {
             eprint(error.render(defaultSourceName: path, defaultSource: source))
             return false
         }
@@ -163,7 +171,8 @@ private func runSingleFile(
                     print(summary)
                 }
             }
-        } else if showAutoSummary || inspect {
+        }
+        else if showAutoSummary || inspect {
             if let summary = try? engine.formatSummary(), !summary.isEmpty {
                 print(summary)
             }
@@ -216,7 +225,8 @@ struct ThinkCLI {
             do {
                 try LSP.run()
                 exit(0)
-            } catch {
+            }
+            catch {
                 eprintln("error: LSP server failed: \(error)")
                 exit(1)
             }
@@ -240,7 +250,8 @@ struct ThinkCLI {
                 }
             }
             REPL.run(engine: engine)
-        } else {
+        }
+        else {
             let multi = scriptPaths.count > 1 && format == .human
             for (idx, path) in scriptPaths.enumerated() {
                 if multi {

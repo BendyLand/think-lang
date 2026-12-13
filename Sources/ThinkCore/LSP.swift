@@ -107,7 +107,8 @@ public enum LSP {
                 {
                     if let text = params["text"]?.stringValue {
                         try updateDocument(uri: uri, text: text, docs: &docs)
-                    } else if let existing = docs[uri]?.text {
+                    }
+                    else if let existing = docs[uri]?.text {
                         try updateDocument(uri: uri, text: existing, docs: &docs)
                     }
                 }
@@ -189,16 +190,19 @@ public enum LSP {
                 do {
                     try snapshot.executeStmt(stmt)
                     engine = snapshot
-                } catch {
+                }
+                catch {
                     diags.append(error)
                 }
             }
             do {
                 try engine.ensureMaterialized()
-            } catch {
+            }
+            catch {
                 diags.append(error)
             }
-        } catch {
+        }
+        catch {
             let errLine = error.span.line
             diags.append(error)
 
@@ -211,7 +215,8 @@ public enum LSP {
                         do {
                             try snapshot.executeStmt(stmt)
                             engine = snapshot
-                        } catch {}
+                        }
+                        catch {}
                     }
                     try? engine.ensureMaterialized()
                 }
@@ -595,7 +600,8 @@ public enum LSP {
                 if b == UInt8(ascii: "\n") { break }
             }
             if lineBytes.isEmpty { return nil }
-            guard let s = String(bytes: lineBytes, encoding: .utf8) else {
+            guard let s = String(bytes: lineBytes, encoding: .utf8)
+            else {
                 throw RPCIOError(message: "invalid UTF-8 in RPC header")
             }
             return s
@@ -636,12 +642,14 @@ public enum LSP {
 
         guard let len = contentLength else { return nil }
         let bytes = try reader.readExact(count: len)
-        guard let body = String(bytes: bytes, encoding: .utf8) else {
+        guard let body = String(bytes: bytes, encoding: .utf8)
+        else {
             throw RPCIOError(message: "invalid UTF-8 in RPC payload")
         }
         do {
             return try parseJSON(body)
-        } catch {
+        }
+        catch {
             throw RPCIOError(message: error.description)
         }
     }

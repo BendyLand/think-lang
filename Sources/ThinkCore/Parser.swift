@@ -120,7 +120,8 @@ private struct ParserState {
             let targets: [String]
             if peek().kind == .lBrace {
                 targets = try parseBraceIdentList()
-            } else {
+            }
+            else {
                 var list: [String] = []
                 let (first, _) = try expectIdent("action name after relational trait")
                 list.append(first)
@@ -217,7 +218,8 @@ private struct ParserState {
                 throw Diagnostic(message: "`given { ... }` block cannot be empty", span: span)
             }
             return .given(body: body, span: span)
-        } else {
+        }
+        else {
             let header = try parseStmt()
             skipStmtSeparators()
             let openSpan = try expect(.lBrace)
@@ -242,7 +244,8 @@ private struct ParserState {
             bump()
             skipNewlines()
             distinctTarget = true
-        } else {
+        }
+        else {
             distinctTarget = false
         }
         let (codomain, _) = try expectIdent("target domain after `->` in `solve`")
@@ -253,7 +256,8 @@ private struct ParserState {
             bump()
             skipNewlines()
             condition = try parseExpr()
-        } else {
+        }
+        else {
             condition = nil
         }
 
@@ -352,7 +356,8 @@ private struct ParserState {
                 bump()
                 skipNewlines()
                 rhs = try parseFactRHS()
-            } else {
+            }
+            else {
                 rhs = nil
             }
             items.append(GroupItem(name: name, rhs: rhs, span: itemSpan))
@@ -360,9 +365,11 @@ private struct ParserState {
             if peek().kind == .comma {
                 bump()
                 skipNewlines()
-            } else if peek().kind == .newline {
+            }
+            else if peek().kind == .newline {
                 skipNewlines()
-            } else if peek().kind != close {
+            }
+            else if peek().kind != close {
                 let tok = peek()
                 throw Diagnostic(
                     message: "expected `,` or \(close) in collection, found \(tok.kind)",
@@ -385,7 +392,8 @@ private struct ParserState {
             bump()
             skipNewlines()
             sharedRHS = try parseFactRHS()
-        } else {
+        }
+        else {
             sharedRHS = nil
         }
         return .orderedGroup(items: items, sharedRHS: sharedRHS, span: span)
@@ -399,7 +407,8 @@ private struct ParserState {
             bump()
             skipNewlines()
             sharedRHS = try parseFactRHS()
-        } else {
+        }
+        else {
             sharedRHS = nil
         }
         if sharedRHS == nil && items.allSatisfy({ $0.rhs == nil }) {
@@ -497,7 +506,8 @@ private struct ParserState {
                     bump()
                     skipNewlines()
                     distinct = true
-                } else {
+                }
+                else {
                     distinct = false
                 }
                 let (label, _) = try expectIdent("component type in `+` composition rule")
@@ -507,7 +517,8 @@ private struct ParserState {
                     skipNewlines()
                     bump()
                     skipNewlines()
-                } else {
+                }
+                else {
                     break
                 }
             }
@@ -578,7 +589,8 @@ private struct ParserState {
             let slotSpan = peek().span
             if peek().kind == .lBrace {
                 slots.append((try parseBraceIdentList(), slotSpan))
-            } else {
+            }
+            else {
                 let (ident, s) = try expectIdent("parameter or entity name after `:` / `->`")
                 slots.append(([ident], s))
             }
@@ -586,7 +598,8 @@ private struct ParserState {
                 skipNewlines()
                 bump()
                 skipNewlines()
-            } else {
+            }
+            else {
                 break
             }
         }
@@ -602,7 +615,8 @@ private struct ParserState {
             skipNewlines()
             var params: [String] = []
             for (items, s) in slots {
-                guard items.count == 1, let single = items.first else {
+                guard items.count == 1, let single = items.first
+                else {
                     throw Diagnostic(
                         message:
                             "action rule parameters must be single identifiers, not `{ ... }` sets",
@@ -612,7 +626,8 @@ private struct ParserState {
                 params.append(single)
             }
             return .actionRule(name: name, params: params, body: try parseExpr(), span: span)
-        } else {
+        }
+        else {
             return .actionFact(name: name, argSets: slots.map(\.0), span: span)
         }
     }
@@ -632,7 +647,8 @@ private struct ParserState {
                 skipNewlines()
                 let (dom, _) = try expectIdent("domain or collection name after `in`")
                 domain = dom
-            } else {
+            }
+            else {
                 domain = nil
             }
             vars.append(VarSpec(name: varName, domain: domain))
@@ -640,7 +656,8 @@ private struct ParserState {
             if peek().kind == .comma {
                 bump()
                 skipNewlines()
-            } else {
+            }
+            else {
                 break
             }
         }
@@ -650,7 +667,8 @@ private struct ParserState {
         for idx in vars.indices.reversed() {
             if let dom = vars[idx].domain {
                 currentShared = dom
-            } else if let shared = currentShared {
+            }
+            else if let shared = currentShared {
                 vars[idx].domain = shared
             }
         }
@@ -661,7 +679,8 @@ private struct ParserState {
             bump()
             skipNewlines()
             condition = try parseExpr()
-        } else {
+        }
+        else {
             condition = nil
         }
 
@@ -693,7 +712,8 @@ private struct ParserState {
                 skipNewlines()
                 let (d, _) = try expectIdent("domain name after `in`")
                 domain = d
-            } else {
+            }
+            else {
                 domain = nil
             }
             try expect(.colon)
@@ -793,7 +813,8 @@ private struct ParserState {
                 if peek().kind == .comma {
                     bump()
                     skipNewlines()
-                } else {
+                }
+                else {
                     break
                 }
             }
@@ -851,7 +872,8 @@ private struct ParserState {
                     if peek().kind == .comma {
                         bump()
                         skipNewlines()
-                    } else {
+                    }
+                    else {
                         break
                     }
                 }
@@ -898,7 +920,8 @@ private struct ParserState {
                 if peek().kind == .not {
                     bump()
                     cmpOp = .notEq
-                } else {
+                }
+                else {
                     cmpOp = .eq
                 }
             case .assign:

@@ -264,7 +264,8 @@ public indirect enum Expr: Equatable, Sendable, CustomStringConvertible {
         case .quantifier(let kind, let variable, let domain, let body, _):
             if let domain {
                 return "\(kind) \(variable) in \(domain): \(body)"
-            } else {
+            }
+            else {
                 return "\(kind) \(variable): \(body)"
             }
         case .contradicts(let stmts, _):

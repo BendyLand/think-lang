@@ -180,10 +180,12 @@ public enum ExecOutput: Equatable, Sendable {
             let header = vars.joined(separator: ", ")
             if rows.isEmpty {
                 return "find \(header): (none)"
-            } else if vars.count == 1 {
+            }
+            else if vars.count == 1 {
                 let items = rows.map { $0[0] }.joined(separator: ", ")
                 return "find \(header) (\(rows.count)): { \(items) }"
-            } else {
+            }
+            else {
                 var out = "find \(header) (\(rows.count)):\n"
                 for row in rows {
                     let pairs = zip(vars, row).map { "\($0) = \($1)" }.joined(separator: ", ")
@@ -223,7 +225,8 @@ public enum ExecOutput: Equatable, Sendable {
                     out += "  \(src) -> \(dst)\n"
                 }
                 return out.trimmingTrailingWhitespace()
-            } else {
+            }
+            else {
                 return "✗ solve \(action): \(domain) -> \(codomain) => unsatisfiable"
             }
         }
@@ -289,7 +292,8 @@ public enum ExecOutput: Equatable, Sendable {
             let assignments: JSONValue
             if let list = pairs {
                 assignments = .object(list.map { JSONEntry($0.0, .string($0.1)) })
-            } else {
+            }
+            else {
                 assignments = .null
             }
             return .obj([
@@ -349,7 +353,8 @@ public struct Engine: Sendable {
             loadedFiles.insert(canon)
             importStack = [canon]
             currentFile = canon
-        } else {
+        }
+        else {
             importStack.removeAll()
             currentFile = path
         }
@@ -457,7 +462,8 @@ public struct Engine: Sendable {
             namedSets[name] = evalSetExpr(expr)
             if let existingIdx = setDefs.firstIndex(where: { $0.name == name }) {
                 setDefs[existingIdx].expr = expr
-            } else {
+            }
+            else {
                 setDefs.append((name: name, expr: expr))
             }
             dirty = true
@@ -479,7 +485,8 @@ public struct Engine: Sendable {
             try validateExprSymbols(expr, bound: [], allowImplicitSubject: true)
             if entitySet.contains(name) || namedSets[name] != nil {
                 constraints.append(Constraint(target: name, expr: expr, span: span))
-            } else {
+            }
+            else {
                 recordDef(name: name, span: span, kind: .concept, overwriteKind: true)
                 derivedConcepts[name] = (expr: expr, span: span)
             }
@@ -553,7 +560,8 @@ public struct Engine: Sendable {
             }
             do {
                 try validateExprSymbols(body, bound: bound, allowImplicitSubject: false)
-            } catch {
+            }
+            catch {
                 if !hadPriorKey && (actionRules[key]?.isEmpty ?? true) {
                     actionRules.removeValue(forKey: key)
                 }
@@ -602,7 +610,8 @@ public struct Engine: Sendable {
             if freeVars.isEmpty {
                 let val = try evalClosed(expr, env: [:], subject: nil)
                 return [.checkBool(exprStr: expr.description, value: val)]
-            } else {
+            }
+            else {
                 let q = FindQuery(
                     vars: freeVars.map { VarSpec(name: $0, domain: nil) },
                     condition: expr,
@@ -692,7 +701,8 @@ public struct Engine: Sendable {
             ?? "."
         let candidate = joinPath(base, rawPath)
 
-        guard let canon = canonicalizePath(candidate) else {
+        guard let canon = canonicalizePath(candidate)
+        else {
             let reason = String(cString: strerror(errno))
             throw Diagnostic(
                 message: "could not read imported file `\(rawPath)`: \(reason)",
@@ -714,7 +724,8 @@ public struct Engine: Sendable {
         let src: String
         do {
             src = try String(contentsOfFile: canon, encoding: .utf8)
-        } catch {
+        }
+        catch {
             throw Diagnostic(
                 message: "could not read imported file `\(rawPath)`: \(error)",
                 span: span
@@ -724,7 +735,8 @@ public struct Engine: Sendable {
         let stmts: [Stmt]
         do {
             stmts = try Parser.parse(src)
-        } catch {
+        }
+        catch {
             throw error.withSourceIfUnset(name: candidate, source: src)
         }
 
@@ -740,7 +752,8 @@ public struct Engine: Sendable {
 
         do {
             _ = try executeProgram(stmts)
-        } catch {
+        }
+        catch {
             throw error.withSourceIfUnset(name: candidate, source: src)
         }
 
@@ -794,12 +807,14 @@ public struct Engine: Sendable {
     private mutating func applyRetraction(_ target: RetractTarget, span: Span) throws(Diagnostic) {
         switch target {
         case .fact(let name, let rhs):
-            guard isKnownSymbol(name) else {
+            guard isKnownSymbol(name)
+            else {
                 throw unknownSymbolError(name, span: span)
             }
             switch rhs {
             case .single(let parent):
-                guard isKnownSymbol(parent) else {
+                guard isKnownSymbol(parent)
+                else {
                     throw unknownSymbolError(parent, span: span)
                 }
                 directParents[name]?.removeAll(where: { $0 == parent })
@@ -895,9 +910,11 @@ public struct Engine: Sendable {
     }
 
     package func isLogicVarCandidate(_ sym: String) -> Bool {
-        guard !isKnownSymbol(sym) else { return false }
+        guard !isKnownSymbol(sym)
+        else { return false }
         if sym == "_" { return true }
-        guard let first = sym.unicodeScalars.first else { return false }
+        guard let first = sym.unicodeScalars.first
+        else { return false }
         return first.value >= 65 && first.value <= 90
     }
 
@@ -913,7 +930,8 @@ public struct Engine: Sendable {
                     if d < cur.dist {
                         best = (d, cand)
                     }
-                } else {
+                }
+                else {
                     best = (d, cand)
                 }
             }
@@ -1243,7 +1261,8 @@ public struct Engine: Sendable {
                         if lineage[e, default: []].insert(conceptName).inserted {
                             changed = true
                         }
-                    } else if lineage[e]?.remove(conceptName) != nil {
+                    }
+                    else if lineage[e]?.remove(conceptName) != nil {
                         changed = true
                     }
                 }
@@ -1466,7 +1485,8 @@ public struct Engine: Sendable {
     }
 
     public func domain(for domainOpt: String?) -> [String] {
-        guard let dom = domainOpt else {
+        guard let dom = domainOpt
+        else {
             return domainEntities()
         }
         if let members = namedSets[dom] {
@@ -1538,7 +1558,8 @@ public struct Engine: Sendable {
                         default: false
                         }
                     return (res, gIdx, rl, rr)
-                } else {
+                }
+                else {
                     lastTie = (gIdx, rl)
                 }
             }
@@ -1751,13 +1772,15 @@ public struct Engine: Sendable {
     ) throws(Diagnostic) -> Bool {
         switch expr {
         case .ident(let name, let span):
-            guard let subj = subject else {
+            guard let subj = subject
+            else {
                 throw Diagnostic(message: "bare symbol `\(name)` requires a subject", span: span)
             }
             return entityMatches(subject: subj, target: name)
 
         case .subjectOrder(let op, let right, let span):
-            guard let subj = subject else {
+            guard let subj = subject
+            else {
                 throw Diagnostic(message: "ordering expression requires a subject", span: span)
             }
             return evalComparison(op: op, left: subj, right: right)
@@ -1838,7 +1861,8 @@ public struct Engine: Sendable {
                 let dom = domainEntities()
                 let lCands = left == "_" ? dom : [resolve(left, env: env)]
                 let rCands = right == "_" ? dom : [resolve(right, env: env)]
-                for l in lCands {
+                for 
+l in lCands {
                     for r in rCands where evalComparison(op: op, left: l, right: r) {
                         return true
                     }
@@ -1945,7 +1969,8 @@ public struct Engine: Sendable {
             do {
                 _ = try fork.executeProgram(subStmts)
                 return false
-            } catch {
+            }
+            catch {
                 if error.isContradiction {
                     return true
                 }
@@ -1975,7 +2000,8 @@ public struct Engine: Sendable {
             return evalComparison(op: op, left: subject, right: right)
 
         case .not(let inner, _):
-            guard let b = evalPartial(inner, env: env, subject: subject) else { return nil }
+            guard let b = evalPartial(inner, env: env, subject: subject)
+            else { return nil }
             return !b
 
         case .binary(let op, let left, let right, _):
@@ -2018,14 +2044,16 @@ public struct Engine: Sendable {
                     if !seen.insert(resolve(a, env: env)).inserted {
                         return false
                     }
-                } else {
+                }
+                else {
                     allBound = false
                 }
             }
             return allBound ? true : nil
 
         case .actionCall(let name, let args, _):
-            guard args.allSatisfy({ $0 != "_" && isBoundOrConst($0, env: env) }) else {
+            guard args.allSatisfy({ $0 != "_" && isBoundOrConst($0, env: env) })
+            else {
                 return nil
             }
             let resolved = args.map { resolve($0, env: env) }
@@ -2052,11 +2080,14 @@ public struct Engine: Sendable {
             let key = ActionKey(name: name, arity: resolved.count)
             if !dirty && activeSolve == nil {
                 return try? evalAction(name: name, args: resolved)
-            } else if dirty {
+            }
+            else if dirty {
                 return actionCache[key]?.contains(resolved) ?? false
-            } else if actionRules[key]?.isEmpty ?? true {
+            }
+            else if actionRules[key]?.isEmpty ?? true {
                 return actionCache[key]?.contains(resolved) ?? false
-            } else {
+            }
+            else {
                 return nil
             }
 
@@ -2174,9 +2205,11 @@ public struct Engine: Sendable {
             let pinned = existingFacts.filter { $0.count == 2 && $0[0] == d }.map { $0[1] }
             if pinned.isEmpty {
                 candidatesPerItem[d] = codItems
-            } else if pinned.count == 1 && codomainSet.contains(pinned[0]) {
+            }
+            else if pinned.count == 1 && codomainSet.contains(pinned[0]) {
                 candidatesPerItem[d] = pinned
-            } else {
+            }
+            else {
                 return .solveResults(
                     action: query.action,
                     domain: query.domain,
@@ -2202,7 +2235,8 @@ public struct Engine: Sendable {
         if let cond = query.condition {
             do {
                 try validateExprSymbols(cond, bound: [], allowImplicitSubject: false)
-            } catch {
+            }
+            catch {
                 activeSolve = nil
                 throw error
             }
@@ -2219,7 +2253,8 @@ public struct Engine: Sendable {
             )
             solState = activeSolve!
             activeSolve = nil
-        } catch {
+        }
+        catch {
             activeSolve = nil
             throw error
         }
@@ -2244,7 +2279,8 @@ public struct Engine: Sendable {
                 codomain: query.codomain,
                 pairs: orderedPairs
             )
-        } else {
+        }
+        else {
             return .solveResults(
                 action: query.action,
                 domain: query.domain,
@@ -2293,7 +2329,8 @@ public struct Engine: Sendable {
                     return try fork.evalClosed(cond, env: [:], subject: nil)
                 }
                 return true
-            } catch {
+            }
+            catch {
                 if error.isContradiction {
                     return false
                 }
@@ -2315,7 +2352,8 @@ public struct Engine: Sendable {
             let prune =
                 if let cond = query.condition {
                     evalPartial(cond, env: [:], subject: nil) == false
-                } else {
+                }
+                else {
                     false
                 }
 
@@ -2376,7 +2414,8 @@ public struct Engine: Sendable {
             let ok =
                 if let cond = query.condition {
                     try evalClosed(cond, env: env, subject: nil)
-                } else {
+                }
+                else {
                     true
                 }
             if ok {
@@ -2391,7 +2430,8 @@ public struct Engine: Sendable {
             let prune =
                 if let cond = query.condition {
                     evalPartial(cond, env: env, subject: nil) == false
-                } else {
+                }
+                else {
                     false
                 }
             if !prune {
@@ -2543,7 +2583,8 @@ public struct Engine: Sendable {
                             children.append(sub)
                             if res { break }
                         }
-                    } else if res {
+                    }
+                    else if res {
                         let dom = domainEntities()
                         if let witEnv = try findWitnessEnv(
                             rule.body,
@@ -2647,7 +2688,8 @@ public struct Engine: Sendable {
                     summary: "contradicts { ... } (consistent — all constraints held)",
                     result: false
                 )
-            } catch {
+            }
+            catch {
                 if error.isContradiction {
                     return Proof(
                         summary: "contradicts { ... } (\(error.message))",
@@ -2702,7 +2744,8 @@ public struct Engine: Sendable {
                 let grp = orderings[gIdx]
                 detail =
                     "rank \(rl + 1) vs rank \(rr + 1) in [\(grp.items.joined(separator: " < "))]"
-            } else {
+            }
+            else {
                 detail = "no shared `[ ... ]` ordering"
             }
         }
@@ -2714,30 +2757,35 @@ public struct Engine: Sendable {
         if let members = namedSets[right] {
             if matched {
                 return "`\(left)` is in set `\(right)` = { \(members.joined(separator: ", ")) }"
-            } else {
+            }
+            else {
                 return "`\(left)` not in set `\(right)` = { \(members.joined(separator: ", ")) }"
             }
         }
         if matched {
             if let chain = findLineagePath(start: left, target: right) {
                 return "via \(chain.joined(separator: " <- "))"
-            } else if let comps = components[left] {
+            }
+            else if let comps = components[left] {
                 for ruleName in composeRules.keys.sorted() {
                     if entityMatches(subject: left, target: ruleName) {
                         if ruleName == right {
                             return
                                 "composed of `\(comps.joined(separator: " + "))` matching `\(ruleName)`"
-                        } else if let chain = findLineagePath(start: ruleName, target: right) {
+                        }
+                        else if let chain = findLineagePath(start: ruleName, target: right) {
                             return
                                 "composed of `\(comps.joined(separator: " + "))` => \(chain.joined(separator: " <- "))"
                         }
                     }
                 }
                 return "`\(left)` satisfies derived rule `\(right)`"
-            } else {
+            }
+            else {
                 return "`\(left)` satisfies derived rule `\(right)`"
             }
-        } else {
+        }
+        else {
             let labels = lineage[left].map { $0.sorted() } ?? [left]
             return "`\(left)` carries {\(labels.joined(separator: ", "))}"
         }
@@ -2781,7 +2829,8 @@ public struct Engine: Sendable {
         case .quantifier(let kind, let variable, let domain, let body, _):
             if let d = domain {
                 "\(kind) \(variable) in \(d): \(substituteExprStr(body, env: env))"
-            } else {
+            }
+            else {
                 "\(kind) \(variable): \(substituteExprStr(body, env: env))"
             }
         case .contradicts(let stmts, _):
@@ -2841,7 +2890,8 @@ package func editDistance(_ a: String, _ b: String) -> Int {
 }
 
 package func canonicalizePath(_ path: String) -> String? {
-    guard let ptr = realpath(path, nil) else { return nil }
+    guard let ptr = realpath(path, nil)
+    else { return nil }
     defer { free(ptr) }
     return String(cString: ptr)
 }
@@ -2851,7 +2901,8 @@ package func parentDirectory(of path: String) -> String? {
     while trimmed.count > 1 && trimmed.hasSuffix("/") {
         trimmed.removeLast()
     }
-    guard let slashIdx = trimmed.lastIndex(of: "/") else {
+    guard let slashIdx = trimmed.lastIndex(of: "/")
+    else {
         return nil
     }
     if slashIdx == trimmed.startIndex {
@@ -2874,7 +2925,8 @@ extension String {
             let prev = index(before: end)
             if self[prev].isWhitespace {
                 end = prev
-            } else {
+            }
+            else {
                 break
             }
         }

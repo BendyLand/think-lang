@@ -11,7 +11,8 @@ private func runScript(_ src: String) throws(TestRunError) -> (Engine, [ExecOutp
     let stmts: [Stmt]
     do {
         stmts = try Parser.parse(src)
-    } catch {
+    }
+    catch {
         throw TestRunError(
             rendered: error.render(defaultSourceName: "<test>", defaultSource: src)
         )
@@ -20,7 +21,8 @@ private func runScript(_ src: String) throws(TestRunError) -> (Engine, [ExecOutp
     do {
         let outputs = try engine.executeProgram(stmts)
         return (engine, outputs)
-    } catch {
+    }
+    catch {
         throw TestRunError(
             rendered: error.render(defaultSourceName: "<test>", defaultSource: src)
         )
@@ -31,7 +33,8 @@ private func runScriptAt(_ src: String, path: String) throws(TestRunError) -> (E
     let stmts: [Stmt]
     do {
         stmts = try Parser.parse(src)
-    } catch {
+    }
+    catch {
         throw TestRunError(
             rendered: error.render(defaultSourceName: path, defaultSource: src)
         )
@@ -41,7 +44,8 @@ private func runScriptAt(_ src: String, path: String) throws(TestRunError) -> (E
     do {
         let outputs = try engine.executeProgram(stmts)
         return (engine, outputs)
-    } catch {
+    }
+    catch {
         throw TestRunError(
             rendered: error.render(defaultSourceName: path, defaultSource: src)
         )
@@ -73,13 +77,18 @@ struct ThinkTests {
             """
         let (_, outs) = try runScript(src)
         #expect(outs.count == 5)
-        if case .checkBool(_, let v0) = outs[0] { #expect(v0 == true) } else { Issue.record() }
-        if case .checkBool(_, let v1) = outs[1] { #expect(v1 == true) } else { Issue.record() }
-        if case .checkBool(_, let v2) = outs[2] { #expect(v2 == false) } else { Issue.record() }
-        if case .checkBool(_, let v3) = outs[3] { #expect(v3 == false) } else { Issue.record() }
+        if case .checkBool(_, let v0) = outs[0] { #expect(v0 == true) }
+        else { Issue.record() }
+        if case .checkBool(_, let v1) = outs[1] { #expect(v1 == true) }
+        else { Issue.record() }
+        if case .checkBool(_, let v2) = outs[2] { #expect(v2 == false) }
+        else { Issue.record() }
+        if case .checkBool(_, let v3) = outs[3] { #expect(v3 == false) }
+        else { Issue.record() }
         if case .possibleResults(_, let combinations) = outs[4] {
             #expect(combinations == [["alice", "bob"]])
-        } else {
+        }
+        else {
             Issue.record("unexpected output: \(outs[4])")
         }
     }
@@ -102,10 +111,14 @@ struct ThinkTests {
             """
         )
         let qOuts = try engine.executeProgram(queries)
-        if case .checkBool(_, let v0) = qOuts[0] { #expect(v0 == true) } else { Issue.record() }
-        if case .checkBool(_, let v1) = qOuts[1] { #expect(v1 == false) } else { Issue.record() }
-        if case .checkBool(_, let v2) = qOuts[2] { #expect(v2 == true) } else { Issue.record() }
-        if case .checkBool(_, let v3) = qOuts[3] { #expect(v3 == false) } else { Issue.record() }
+        if case .checkBool(_, let v0) = qOuts[0] { #expect(v0 == true) }
+        else { Issue.record() }
+        if case .checkBool(_, let v1) = qOuts[1] { #expect(v1 == false) }
+        else { Issue.record() }
+        if case .checkBool(_, let v2) = qOuts[2] { #expect(v2 == true) }
+        else { Issue.record() }
+        if case .checkBool(_, let v3) = qOuts[3] { #expect(v3 == false) }
+        else { Issue.record() }
     }
 
     @Test func detectsContradictionOnVariableConstraints() {
@@ -120,7 +133,8 @@ struct ThinkTests {
         do {
             _ = try runScript(src)
             Issue.record("expected contradiction error")
-        } catch {
+        }
+        catch {
             #expect(error.rendered.contains("logical contradiction"))
             #expect(error.rendered.contains("intern"))
         }
@@ -140,7 +154,8 @@ struct ThinkTests {
         do {
             _ = try runScript(src)
             Issue.record("expected distinct violation")
-        } catch {
+        }
+        catch {
             #expect(error.rendered.contains("violates composition rule"))
         }
     }
@@ -162,11 +177,16 @@ struct ThinkTests {
             ? unreachable: a -> c
             """
         let (_, outs) = try runScript(src)
-        if case .checkBool(_, let v0) = outs[0] { #expect(v0 == true) } else { Issue.record() }
-        if case .checkBool(_, let v1) = outs[1] { #expect(v1 == true) } else { Issue.record() }
-        if case .checkBool(_, let v2) = outs[2] { #expect(v2 == false) } else { Issue.record() }
-        if case .checkBool(_, let v3) = outs[3] { #expect(v3 == true) } else { Issue.record() }
-        if case .checkBool(_, let v4) = outs[4] { #expect(v4 == false) } else { Issue.record() }
+        if case .checkBool(_, let v0) = outs[0] { #expect(v0 == true) }
+        else { Issue.record() }
+        if case .checkBool(_, let v1) = outs[1] { #expect(v1 == true) }
+        else { Issue.record() }
+        if case .checkBool(_, let v2) = outs[2] { #expect(v2 == false) }
+        else { Issue.record() }
+        if case .checkBool(_, let v3) = outs[3] { #expect(v3 == true) }
+        else { Issue.record() }
+        if case .checkBool(_, let v4) = outs[4] { #expect(v4 == false) }
+        else { Issue.record() }
     }
 
     @Test func multiLevelImplicitOrderingRefinement() throws {
@@ -199,7 +219,8 @@ struct ThinkTests {
         do {
             _ = try runScript(src)
             Issue.record("expected unknown symbol error")
-        } catch {
+        }
+        catch {
             #expect(error.rendered.contains("unknown data or variable `upper-manger`"))
             #expect(error.rendered.contains("did you mean `upper-manager`?"))
         }
@@ -222,7 +243,8 @@ struct ThinkTests {
         if case .checkBindings(_, let vars, let rows) = outs[0] {
             #expect(vars == ["Who"])
             #expect(rows == [["bronze"]])
-        } else {
+        }
+        else {
             Issue.record("expected checkBindings, got \(outs[0])")
         }
     }
@@ -264,8 +286,10 @@ struct ThinkTests {
             assert acme in safe_for_employer and alice not in safe_for_employer
             """
         let (_, outs) = try runScript(src)
-        if case .givenResults = outs[0] {} else { Issue.record() }
-        if case .givenResults = outs[1] {} else { Issue.record() }
+        if case .givenResults = outs[0] {}
+        else { Issue.record() }
+        if case .givenResults = outs[1] {}
+        else { Issue.record() }
 
         let bad = """
             employee
@@ -275,7 +299,8 @@ struct ThinkTests {
         do {
             _ = try runScript(bad)
             Issue.record("typo inside contradicts must error")
-        } catch {
+        }
+        catch {
             #expect(error.rendered.contains("unknown data or variable"))
         }
     }
@@ -355,12 +380,14 @@ struct ThinkTests {
         let (_, outs) = try runScript(src)
         if case .solveResults(_, _, _, let pairs) = outs[0] {
             #expect(pairs?.count == 3)
-        } else {
+        }
+        else {
             Issue.record()
         }
         if case .solveResults(_, _, _, let pairs) = outs[2] {
             #expect(pairs == nil)
-        } else {
+        }
+        else {
             Issue.record()
         }
     }
@@ -381,7 +408,8 @@ struct ThinkTests {
         do {
             _ = try runScriptAt(aSrc, path: aPath.path)
             Issue.record("circular import should fail cleanly")
-        } catch {
+        }
+        catch {
             #expect(error.rendered.contains("circular `use` import"))
         }
     }

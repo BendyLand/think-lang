@@ -22,7 +22,8 @@ extension Engine {
                     components[v].map { " [composed of: \($0.joined(separator: " + "))]" } ?? ""
                 if tags.isEmpty {
                     out += "  • \(v)\(compStr)\n"
-                } else {
+                }
+                else {
                     out += "  • \(v) <- { \(tags.joined(separator: ", ")) }\(compStr)\n"
                 }
             }
@@ -67,14 +68,16 @@ extension Engine {
                 let traitBadge: String
                 if let ts = actionTraits[key.name], !ts.isEmpty {
                     traitBadge = ", \(ts.map(\.description).sorted().joined(separator: ", "))"
-                } else {
+                }
+                else {
                     traitBadge = ""
                 }
                 out += "  \(key.name) (arity \(key.arity)\(traitBadge)):\n"
                 let pairs = try collectRelationTuples(name: key.name, arity: key.arity, domain: dom)
                 if pairs.isEmpty {
                     out += "    (no matching tuples)\n"
-                } else {
+                }
+                else {
                     for p in pairs {
                         out += "    • \(p.joined(separator: " -> "))\n"
                     }
@@ -97,7 +100,8 @@ extension Engine {
                     tuples.append(tup)
                 }
             }
-        } else if let cached = actionCache[ActionKey(name: name, arity: arity)] {
+        }
+        else if let cached = actionCache[ActionKey(name: name, arity: arity)] {
             tuples = cached.sorted { $0.lexicographicallyPrecedes($1) }
         }
         return tuples
@@ -154,7 +158,8 @@ extension Engine {
             let escaped = ent.replacingOccurrences(of: "\"", with: "\\\"")
             if rawData.contains(ent) {
                 out += "  \(id)([\"\(escaped)\"])\n"
-            } else {
+            }
+            else {
                 out += "  \(id)[\"\(escaped)\"]\n"
             }
             nodeIDs[ent] = id
