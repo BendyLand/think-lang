@@ -163,31 +163,31 @@ solve on_call: shift -> distinct engineer where
 
 ## Building, Running & Exporting
 
-*Think* is implemented in pure, zero-dependency Rust.
+*Think* is implemented in pure, zero-dependency Swift.
 
 ```bash
 # Build optimized binary
-cargo build --release
+swift build -c release
 
 # Run scripts
-./target/release/think think-files/test.th
-./target/release/think examples/01_family_tree.th
-./target/release/think examples/02_company_hierarchy.th
-./target/release/think examples/03_logic_puzzle.th
-./target/release/think examples/04_access_control.th
-./target/release/think examples/05_what_if_scenarios.th
-./target/release/think examples/06_graph_coloring_and_scheduling.th
+./.build/release/think think-files/test.th
+./.build/release/think examples/01_family_tree.th
+./.build/release/think examples/02_company_hierarchy.th
+./.build/release/think examples/03_logic_puzzle.th
+./.build/release/think examples/04_access_control.th
+./.build/release/think examples/05_what_if_scenarios.th
+./.build/release/think examples/06_graph_coloring_and_scheduling.th
 
 # Structured JSON output (for scripting interop) & ontology graph export
-./target/release/think --json examples/03_logic_puzzle.th
-./target/release/think --graph examples/02_company_hierarchy.th   # Mermaid flowchart
-./target/release/think --dot examples/02_company_hierarchy.th     # Graphviz DOT
+./.build/release/think --json examples/03_logic_puzzle.th
+./.build/release/think --graph examples/02_company_hierarchy.th   # Mermaid flowchart
+./.build/release/think --dot examples/02_company_hierarchy.th     # Graphviz DOT
 
 # Launch the interactive REPL (supports :kb, :json, :graph, :dot, :load, :reset)
-./target/release/think -i think-files/test.th
+./.build/release/think -i think-files/test.th
 
 # Run test suite
-cargo test
+swift test
 ```
 
 ## Editor Support (Helix / Tree-sitter + Built-in LSP)

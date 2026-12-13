@@ -9,7 +9,7 @@ injection-regex = "^(think|th)$"
 file-types = ["th"]
 shebangs = ["think"]
 comment-token = "#"
-roots = ["Cargo.toml"]
+roots = ["Package.swift"]
 language-servers = ["think-lsp"]
 indent = { tab-width = 2, unit = "  " }
 grammar = "think"
